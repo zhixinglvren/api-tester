@@ -1,0 +1,3216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API 测试工具 - ApiTester</title>
+<style>
+  /* ===== 基础重置 ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    color: #2c3e50;
+    background: #f5f7fa;
+    overflow: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input, select, textarea { font-family: inherit; font-size: 13px; outline: none; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #c8d0d8; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #aab4be; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== 布局 ===== */
+  #app { display: flex; height: 100vh; }
+
+  /* ===== 侧边栏 ===== */
+  .sidebar {
+    width: 280px;
+    background: #fff;
+    border-right: 1px solid #e4e7ed;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .sidebar-header { padding: 12px; border-bottom: 1px solid #e4e7ed; }
+  .sidebar-title {
+    font-size: 14px; font-weight: 600; color: #1f2d3d;
+    margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sidebar-title .actions { display: flex; gap: 4px; }
+  .icon-btn {
+    width: 26px; height: 26px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 4px; color: #606266; transition: all .15s;
+  }
+  .icon-btn:hover { background: #ecf0f3; color: #ff7d00; }
+  .search-box {
+    width: 100%; padding: 6px 10px;
+    border: 1px solid #dcdfe6; border-radius: 4px; font-size: 12px;
+  }
+  .search-box:focus { border-color: #ff7d00; }
+  .sidebar-toolbar {
+    padding: 8px 12px; display: flex; gap: 6px;
+    border-bottom: 1px solid #e4e7ed;
+  }
+  .toolbar-btn {
+    flex: 1; padding: 5px 8px; font-size: 12px;
+    border: 1px solid #dcdfe6; border-radius: 4px;
+    background: #fff; color: #606266; transition: all .15s;
+  }
+  .toolbar-btn:hover { border-color: #ff7d00; color: #ff7d00; }
+  .toolbar-btn.primary { background: #ff7d00; border-color: #ff7d00; color: #fff; }
+  .toolbar-btn.primary:hover { background: #ff8c1a; color: #fff; }
+
+  .api-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+  .api-item {
+    padding: 8px 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    border-left: 2px solid transparent; transition: background .12s;
+    position: relative;
+  }
+  .api-item:hover { background: #f5f7fa; }
+  .api-item.active { background: #fff5e6; border-left-color: #ff7d00; }
+  .api-item .method {
+    font-size: 10px; font-weight: 700;
+    padding: 2px 5px; border-radius: 3px; color: #fff;
+    min-width: 38px; text-align: center; flex-shrink: 0;
+  }
+  .method-GET    { background: #67c23a; }
+  .method-POST   { background: #ff7d00; }
+  .method-PUT    { background: #409eff; }
+  .method-DELETE { background: #f56c6c; }
+  .method-PATCH  { background: #9b59b6; }
+  .method-HEAD   { background: #909399; }
+  .method-OPTIONS{ background: #909399; }
+  .api-item .name {
+    flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #303133;
+  }
+  .api-item .url-hint {
+    font-size: 11px; color: #909399;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;
+  }
+  .api-item .row-actions { display: none; gap: 2px; }
+  .api-item:hover .row-actions { display: flex; }
+  .api-item .row-actions .icon-btn { width: 22px; height: 22px; font-size: 12px; }
+  .sidebar-footer {
+    padding: 8px 12px; border-top: 1px solid #e4e7ed; background: #fafbfc;
+    display: flex; gap: 6px; align-items: center;
+  }
+  .sidebar-footer select {
+    flex: 1; padding: 4px 6px; border: 1px solid #dcdfe6; border-radius: 4px;
+    background: #fff; font-size: 12px;
+  }
+
+  /* ===== 主区 ===== */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* 环境栏 */
+  .env-bar {
+    padding: 8px 16px; background: #fafbfc;
+    border-bottom: 1px solid #e4e7ed;
+    display: flex; gap: 10px; align-items: center;
+  }
+  .env-bar .env-label { font-size: 12px; color: #606266; font-weight: 600; }
+  .env-bar select {
+    padding: 4px 10px; border: 1px solid #dcdfe6; border-radius: 4px;
+    background: #fff; font-size: 12px; min-width: 140px;
+  }
+  .env-bar select:focus { border-color: #ff7d00; }
+  .env-bar .env-info {
+    flex: 1; font-size: 11px; color: #909399;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .env-bar .env-info .tag {
+    display: inline-block; padding: 1px 6px; margin-right: 6px;
+    background: #fff5e6; color: #ff7d00; border-radius: 3px; font-size: 11px;
+  }
+  .env-bar .btn-mini {
+    padding: 4px 10px; font-size: 12px;
+    border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266;
+  }
+  .env-bar .btn-mini:hover { border-color: #ff7d00; color: #ff7d00; }
+
+  /* URL栏 */
+  .url-bar {
+    padding: 12px 16px; background: #fff;
+    border-bottom: 1px solid #e4e7ed;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .method-select {
+    padding: 7px 10px; border: 1px solid #dcdfe6; border-radius: 4px;
+    background: #fff; font-weight: 700; font-size: 12px;
+    min-width: 90px; cursor: pointer;
+  }
+  .method-select.GET    { color: #67c23a; }
+  .method-select.POST   { color: #ff7d00; }
+  .method-select.PUT    { color: #409eff; }
+  .method-select.DELETE { color: #f56c6c; }
+  .method-select.PATCH  { color: #9b59b6; }
+  .url-input {
+    flex: 1; padding: 7px 10px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px;
+  }
+  .url-input:focus { border-color: #ff7d00; }
+  .send-btn {
+    padding: 7px 20px; background: #ff7d00; color: #fff;
+    border-radius: 4px; font-weight: 600; transition: background .15s;
+  }
+  .send-btn:hover { background: #ff8c1a; }
+  .send-btn:disabled { background: #c0c4cc; cursor: not-allowed; }
+  .save-btn {
+    padding: 7px 14px; background: #fff; color: #606266;
+    border: 1px solid #dcdfe6; border-radius: 4px; transition: all .15s;
+  }
+  .save-btn:hover { border-color: #ff7d00; color: #ff7d00; }
+
+  /* Tab栏 */
+  .panel { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+  .tab-bar {
+    background: #fff; border-bottom: 1px solid #e4e7ed;
+    display: flex; padding: 0 16px; align-items: center; gap: 4px;
+  }
+  .tab {
+    padding: 10px 14px; font-size: 13px; color: #606266;
+    border-bottom: 2px solid transparent; cursor: pointer; transition: color .15s;
+  }
+  .tab:hover { color: #ff7d00; }
+  .tab.active { color: #ff7d00; border-bottom-color: #ff7d00; font-weight: 600; }
+  .tab-content { flex: 1; overflow: auto; padding: 12px 16px; background: #fff; }
+  .tab-content.no-padding { padding: 0; }
+
+  /* 分割器 */
+  .splitter {
+    height: 6px; background: #f0f2f5; cursor: row-resize;
+    border-top: 1px solid #e4e7ed; border-bottom: 1px solid #e4e7ed;
+    flex-shrink: 0; position: relative;
+  }
+  .splitter::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%); width: 30px; height: 2px;
+    background: #c8d0d8; border-radius: 1px;
+  }
+  .splitter:hover { background: #e6e8eb; }
+
+  /* 键值对表格 */
+  .kv-table { width: 100%; border-collapse: collapse; }
+  .kv-table th {
+    text-align: left; padding: 6px 8px; font-size: 11px; font-weight: 600;
+    color: #909399; background: #fafbfc; border-bottom: 1px solid #e4e7ed;
+  }
+  .kv-table td { padding: 4px 4px; border-bottom: 1px solid #f0f2f5; }
+  .kv-table input[type=text] {
+    width: 100%; padding: 5px 8px; border: 1px solid transparent;
+    border-radius: 3px; background: transparent;
+  }
+  .kv-table input[type=text]:focus { border-color: #ff7d00; background: #fff; }
+  .kv-table input[type=checkbox] { cursor: pointer; }
+  .kv-table .op-col { width: 36px; text-align: center; }
+  .kv-table .check-col { width: 32px; text-align: center; }
+  .add-kv {
+    margin-top: 8px; padding: 5px 12px;
+    border: 1px dashed #dcdfe6; border-radius: 4px;
+    color: #909399; font-size: 12px; transition: all .15s;
+  }
+  .add-kv:hover { border-color: #ff7d00; color: #ff7d00; }
+
+  /* Body区 */
+  .body-type-bar {
+    display: flex; gap: 12px; padding: 8px 0;
+    border-bottom: 1px solid #e4e7ed; margin-bottom: 8px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .body-type-bar label {
+    display: inline-flex; align-items: center; gap: 4px;
+    cursor: pointer; font-size: 12px; color: #606266;
+  }
+  .body-type-bar label.checked { color: #ff7d00; font-weight: 600; }
+  .body-area {
+    width: 100%; min-height: 200px; padding: 10px;
+    border: 1px solid #e4e7ed; border-radius: 4px;
+    font-family: "Consolas", "Monaco", "Courier New", monospace;
+    font-size: 12px; line-height: 1.5; resize: vertical;
+  }
+  .body-area:focus { border-color: #ff7d00; }
+  .binary-tip {
+    padding: 20px; text-align: center; color: #909399;
+    border: 2px dashed #e4e7ed; border-radius: 6px; cursor: pointer;
+  }
+  .binary-tip:hover { border-color: #ff7d00; color: #ff7d00; }
+  .binary-tip input { display: none; }
+  .binary-file {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px; background: #f5f7fa; border-radius: 4px;
+  }
+
+  /* 响应区 */
+  .response-meta {
+    display: flex; align-items: center; gap: 16px;
+    padding: 8px 16px; background: #fafbfc;
+    border-bottom: 1px solid #e4e7ed; font-size: 12px;
+  }
+  .response-meta .status {
+    padding: 3px 8px; border-radius: 3px; font-weight: 700; color: #fff;
+  }
+  .status-2xx { background: #67c23a; }
+  .status-3xx { background: #409eff; }
+  .status-4xx { background: #ff7d00; }
+  .status-5xx { background: #f56c6c; }
+  .status-0   { background: #909399; }
+  .response-meta .label { color: #909399; }
+  .response-meta .value { color: #303133; font-weight: 500; }
+  .response-meta .actions { margin-left: auto; display: flex; gap: 4px; }
+  .response-body {
+    padding: 12px 16px;
+    font-family: "Consolas", "Monaco", "Courier New", monospace;
+    font-size: 12px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-all; color: #303133;
+  }
+  .response-body.empty { color: #c0c4cc; text-align: center; padding: 40px; font-family: inherit; }
+
+  /* JSON 语法高亮 */
+  .json-key { color: #9b59b6; }
+  .json-string { color: #67c23a; }
+  .json-number { color: #ff7d00; }
+  .json-boolean { color: #409eff; }
+  .json-null { color: #f56c6c; }
+
+  /* Headers/请求详情 */
+  .header-list {
+    display: grid; grid-template-columns: 200px 1fr; gap: 4px 12px;
+    font-family: "Consolas", "Monaco", "Courier New", monospace; font-size: 12px;
+  }
+  .header-list .h-key { color: #9b59b6; word-break: break-all; }
+  .header-list .h-val { color: #303133; word-break: break-all; }
+  .header-list .h-env { color: #409eff; font-style: italic; }
+  .header-list .h-env::after { content: ' [env]'; font-size: 10px; color: #909399; }
+
+  /* CORS 提示条（响应头 Tab 顶部） */
+  .cors-banner {
+    margin: 0; padding: 10px 16px;
+    background: #fdf6ec; border-left: 3px solid #ff7d00;
+    color: #8b6914; font-size: 12px; line-height: 1.6;
+  }
+  .cors-banner .cors-title { font-weight: 600; margin-bottom: 4px; color: #b36b00; }
+  .cors-banner .cors-list { font-size: 11px; color: #a17a3a; }
+  .cors-banner code {
+    background: #fff3e0; padding: 1px 4px; border-radius: 3px;
+    font-size: 11px; color: #b36b00;
+  }
+
+  /* 实际请求 - ApiPost 风格 */
+  .req-section { padding: 12px 16px; }
+  .req-section-title {
+    font-size: 14px; font-weight: 600; color: #303133;
+    margin-bottom: 8px;
+  }
+  .req-subtabs {
+    display: flex; gap: 0; border-bottom: 1px solid #e4e7ed;
+    margin-bottom: 12px;
+  }
+  .req-subtab {
+    padding: 8px 16px; font-size: 13px; color: #606266;
+    border: 1px solid transparent; border-bottom: none;
+    border-radius: 4px 4px 0 0; cursor: pointer; transition: all .15s;
+    margin-bottom: -1px;
+  }
+  .req-subtab:hover { color: #ff7d00; }
+  .req-subtab.active {
+    color: #ff7d00; border-color: #e4e7ed; border-bottom-color: #fff;
+    background: #fff; font-weight: 600;
+  }
+  .req-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .req-table th {
+    text-align: left; padding: 6px 8px; font-size: 11px; font-weight: 600;
+    color: #909399; background: #fafbfc; border-bottom: 1px solid #e4e7ed;
+  }
+  .req-table td {
+    padding: 6px 8px; border-bottom: 1px solid #f0f2f5;
+    font-family: "Consolas", "Monaco", "Courier New", monospace;
+    color: #303133; word-break: break-all; vertical-align: top;
+  }
+  .req-table td.k { color: #9b59b6; width: 30%; }
+  .req-table td.v { color: #303133; }
+  .req-table td.v.env { color: #409eff; font-style: italic; }
+  .req-table td.v.env::after { content: ' [env]'; font-size: 10px; color: #909399; font-style: normal; }
+  .req-table td.empty { color: #c0c4cc; font-style: italic; }
+  .req-body-content {
+    margin-top: 4px; padding: 10px 12px;
+    background: #fafbfc; border: 1px solid #e4e7ed; border-radius: 4px;
+    font-family: "Consolas", "Monaco", "Courier New", monospace; font-size: 12px;
+    white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow: auto;
+  }
+  .req-body-empty { color: #c0c4cc; font-style: italic; }
+
+  /* 控制台 */
+  .console-log {
+    font-family: "Consolas", "Monaco", "Courier New", monospace;
+    font-size: 12px; line-height: 1.6; padding: 8px 0;
+  }
+  .console-log .log-line { padding: 2px 0; }
+  .console-log .log-info { color: #409eff; }
+  .console-log .log-error { color: #f56c6c; }
+  .console-log .log-warn { color: #ff7d00; }
+  .console-log .log-time { color: #909399; margin-right: 8px; }
+
+  /* Modal */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center; z-index: 999;
+  }
+  .modal {
+    background: #fff; border-radius: 8px;
+    min-width: 480px; max-width: 760px; max-height: 85vh;
+    display: flex; flex-direction: column;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  .modal-header {
+    padding: 14px 18px; border-bottom: 1px solid #e4e7ed;
+    font-weight: 600; font-size: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+  .modal-footer {
+    padding: 12px 18px; border-top: 1px solid #e4e7ed;
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  .form-row { margin-bottom: 12px; }
+  .form-row label { display: block; margin-bottom: 4px; font-size: 12px; color: #606266; }
+  .form-row input, .form-row textarea, .form-row select {
+    width: 100%; padding: 6px 10px; border: 1px solid #dcdfe6;
+    border-radius: 4px; font-size: 13px;
+  }
+  .form-row input:focus, .form-row textarea:focus, .form-row select:focus { border-color: #ff7d00; }
+  .btn {
+    padding: 6px 16px; border-radius: 4px; font-size: 13px; transition: all .15s;
+  }
+  .btn-primary { background: #ff7d00; color: #fff; }
+  .btn-primary:hover { background: #ff8c1a; }
+  .btn-default { background: #fff; border: 1px solid #dcdfe6; color: #606266; }
+  .btn-default:hover { border-color: #ff7d00; color: #ff7d00; }
+  .btn-danger { background: #f56c6c; color: #fff; }
+  .btn-danger:hover { background: #f78989; }
+
+  /* 环境 Modal 分区 */
+  .env-section {
+    border: 1px solid #e4e7ed; border-radius: 6px;
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .env-section-title {
+    padding: 8px 12px; background: #fafbfc;
+    font-size: 12px; font-weight: 600; color: #606266;
+    border-bottom: 1px solid #e4e7ed;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .env-section-body { padding: 10px 12px; }
+  .env-section-body .kv-table { margin: 0; }
+
+  /* 提示 */
+  .toast {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    padding: 8px 16px; background: rgba(0,0,0,0.78); color: #fff;
+    border-radius: 4px; font-size: 13px; z-index: 9999;
+    animation: fadeInOut 2s ease forwards;
+  }
+  @keyframes fadeInOut {
+    0% { opacity: 0; transform: translate(-50%, -10px); }
+    15%, 85% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -10px); }
+  }
+
+  .empty-tip { text-align: center; padding: 60px 20px; color: #909399; }
+  .empty-tip .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-tip .title { font-size: 14px; margin-bottom: 4px; color: #606266; }
+  .empty-tip .desc { font-size: 12px; }
+
+  /* 预览区 */
+  .preview-iframe {
+    width: 100%; height: 100%; min-height: 400px;
+    border: 1px solid #e4e7ed; border-radius: 4px; background: #fff;
+  }
+  .preview-img { max-width: 100%; display: block; margin: 0 auto; }
+
+  /* 工具按钮组 */
+  .opt-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .opt-row select, .opt-row input {
+    padding: 4px 8px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 12px;
+  }
+  .opt-row .spacer { flex: 1; }
+
+  .cors-tip {
+    position: fixed; bottom: 16px; right: 16px; max-width: 360px;
+    padding: 10px 14px; background: #fff7e6; border: 1px solid #ffd591;
+    border-left: 3px solid #ff7d00; color: #8b6914;
+    font-size: 12px; border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08); z-index: 100;
+  }
+  .cors-tip .close {
+    position: absolute; top: 4px; right: 6px;
+    background: none; border: none; color: #8b6914; cursor: pointer; font-size: 14px;
+  }
+
+  /* 格式选择下拉 */
+  .format-menu {
+    position: absolute; background: #fff; border: 1px solid #e4e7ed;
+    border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    z-index: 1000; min-width: 200px; padding: 4px 0;
+  }
+  .format-menu-item {
+    padding: 8px 14px; font-size: 12px; cursor: pointer; color: #303133;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .format-menu-item:hover { background: #fff5e6; color: #ff7d00; }
+  .format-menu-item .sub { font-size: 11px; color: #909399; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">
+        <span>📡 接口列表</span>
+        <div class="actions">
+          <button class="icon-btn" title="导入" onclick="showImportMenu(event)">⬆</button>
+          <button class="icon-btn" title="导出" onclick="showExportMenu(event)">⬇</button>
+        </div>
+      </div>
+      <input type="text" class="search-box" id="searchBox" placeholder="🔍 搜索接口..." oninput="renderApiList()">
+    </div>
+    <div class="sidebar-toolbar">
+      <button class="toolbar-btn primary" onclick="newApi()">+ 新建</button>
+      <button class="toolbar-btn" onclick="showEnvModal()">环境</button>
+      <button class="toolbar-btn" onclick="showHistoryModal()">历史</button>
+    </div>
+    <div class="api-list" id="apiList"></div>
+    <div class="sidebar-footer">
+      <span style="font-size:11px;color:#909399;">共 <b id="apiCount">0</b> 个接口</span>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main">
+    <!-- 环境栏 -->
+    <div class="env-bar">
+      <span class="env-label">🌍 环境</span>
+      <select id="envSelector" onchange="switchEnv(this.value)"></select>
+      <div class="env-info" id="envInfo"></div>
+      <button class="btn-mini" onclick="showEnvModal()">管理</button>
+      <button class="btn-mini" id="proxyBtn" onclick="showProxyModal()" style="position:relative;">🔀 代理模式</button>
+    </div>
+
+    <!-- URL栏 -->
+    <div class="url-bar">
+      <select class="method-select" id="methodSelect" onchange="onMethodChange()">
+        <option value="GET">GET</option>
+        <option value="POST">POST</option>
+        <option value="PUT">PUT</option>
+        <option value="DELETE">DELETE</option>
+        <option value="PATCH">PATCH</option>
+        <option value="HEAD">HEAD</option>
+        <option value="OPTIONS">OPTIONS</option>
+      </select>
+      <input type="text" class="url-input" id="urlInput" placeholder="支持完整URL或相对路径(自动拼接baseUrl)，支持 {{var}} 变量">
+      <button class="send-btn" id="sendBtn" onclick="sendRequest()">发送</button>
+      <button class="save-btn" onclick="saveCurrentApi()">保存</button>
+    </div>
+
+    <!-- 请求区 -->
+    <div class="panel" id="requestPanel">
+      <div class="tab-bar">
+        <div class="tab active" data-tab="params" onclick="switchReqTab('params')">Params <span id="paramsCount" style="color:#909399;font-size:11px;"></span></div>
+        <div class="tab" data-tab="headers" onclick="switchReqTab('headers')">Headers <span id="headersCount" style="color:#909399;font-size:11px;"></span></div>
+        <div class="tab" data-tab="body" onclick="switchReqTab('body')">Body</div>
+        <div class="tab" data-tab="auth" onclick="switchReqTab('auth')">认证</div>
+        <div class="tab" data-tab="cookies" onclick="switchReqTab('cookies')">Cookie</div>
+      </div>
+      <div class="tab-content" id="reqTabContent"></div>
+    </div>
+
+    <!-- 分割器 -->
+    <div class="splitter" id="splitter"></div>
+
+    <!-- 响应区 -->
+    <div class="panel" id="responsePanel">
+      <div class="tab-bar">
+        <div class="tab active" data-rtab="response" onclick="switchResTab('response')">实时响应</div>
+        <div class="tab" data-rtab="respHeaders" onclick="switchResTab('respHeaders')">响应头</div>
+        <div class="tab" data-rtab="request" onclick="switchResTab('request')">实际请求</div>
+        <div class="tab" data-rtab="console" onclick="switchResTab('console')">控制台</div>
+      </div>
+      <div class="response-meta" id="responseMeta">
+        <span><span class="label">状态:</span> <span class="value" id="metaStatus">--</span></span>
+        <span><span class="label">耗时:</span> <span class="value" id="metaTime">--</span></span>
+        <span><span class="label">大小:</span> <span class="value" id="metaSize">--</span></span>
+        <div class="actions">
+          <button class="icon-btn" title="复制响应" onclick="copyResponse()">📋</button>
+          <button class="icon-btn" title="下载" onclick="downloadResponse()">⬇</button>
+          <button class="icon-btn" title="清空" onclick="clearResponse()">🗑</button>
+        </div>
+      </div>
+      <div class="opt-row" style="padding:6px 16px 0;">
+        <span style="font-size:12px;color:#606266;">视图:</span>
+        <select id="viewSelect" onchange="renderResponseBody()">
+          <option value="pretty">美化</option>
+          <option value="raw">原生</option>
+          <option value="preview">预览</option>
+        </select>
+        <span class="spacer"></span>
+        <span style="font-size:11px;color:#909399;" id="respInfo"></span>
+      </div>
+      <div class="tab-content no-padding" id="resTabContent" style="overflow:auto;"></div>
+    </div>
+  </main>
+</div>
+
+<input type="file" id="fileInput" style="display:none" accept=".json" onchange="handleFileImport(event)">
+
+<!-- 模态框容器 -->
+<div id="modalContainer"></div>
+
+<!-- 导入导出菜单容器 -->
+<div id="menuContainer"></div>
+
+<script>
+/* ========================================================================
+ *  API Tester - 单文件 HTML 接口测试工具 v2
+ *  功能: 接口管理、环境配置(baseUrl+headers+auth+cookies)、请求发送、
+ *        响应展示、历史记录、Postman v2.1 / 自有格式 导入导出
+ * ======================================================================== */
+
+const STORAGE_KEY = 'api-tester-data-v2';
+
+// 全局状态
+const state = {
+  apis: [],
+  currentId: null,
+  envs: {},             // { envName: envConfig }
+  currentEnv: '',       // 当前环境名
+  history: [],
+  activeReqTab: 'params',
+  activeResTab: 'response',
+  activeReqDetailTab: 'header',  // 实际请求子 Tab：header/query/path/body
+  currentResponse: null,
+  proxyMode: false,              // 代理模式开关
+  proxyPort: 7890,               // 代理端口
+};
+
+let currentRequest = createEmptyRequest();
+
+/* ---------- 工具函数 ---------- */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function createEmptyRequest() {
+  return {
+    method: 'GET',
+    url: '',
+    params: [],
+    headers: [],
+    bodyType: 'none',
+    bodyContent: '',
+    bodyFormData: [],
+    bodyUrlEncoded: [],
+    bodyBinary: null,
+    auth: { type: 'none', token: '', user: '', pwd: '' },
+    cookies: [],
+  };
+}
+
+function createEmptyApi() {
+  return {
+    id: uid(),
+    name: '新建接口',
+    method: 'GET',
+    url: '',
+    request: createEmptyRequest(),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
+// 创建空环境配置
+function createEmptyEnv(name) {
+  return {
+    name: name || 'default',
+    baseUrl: '',
+    headers: [],
+    auth: { type: 'none', token: '', user: '', pwd: '' },
+    cookies: [],
+    vars: [],
+  };
+}
+
+function formatSize(bytes) {
+  if (bytes === 0 || bytes == null) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function formatTime(ms) {
+  if (ms < 1000) return ms + ' ms';
+  return (ms / 1000).toFixed(2) + ' s';
+}
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+}
+
+function nowStr() {
+  const d = new Date();
+  return d.toTimeString().slice(0, 8);
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+/* ---------- 持久化 + 数据迁移 ---------- */
+function saveAll() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      apis: state.apis,
+      envs: state.envs,
+      currentEnv: state.currentEnv,
+      history: state.history,
+      proxyMode: state.proxyMode,
+      proxyPort: state.proxyPort,
+    }));
+  } catch (e) {
+    console.error('保存失败', e);
+    toast('保存失败：' + e.message);
+  }
+}
+
+function loadAll() {
+  try {
+    // v2 优先
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      state.apis = data.apis || [];
+      state.envs = data.envs || {};
+      state.currentEnv = data.currentEnv || '';
+      state.history = data.history || [];
+      state.proxyMode = data.proxyMode || false;
+      state.proxyPort = data.proxyPort || 7890;
+      migrateEnvs();
+      return;
+    }
+    // v1 兼容
+    const v1 = localStorage.getItem('api-tester-data-v1');
+    if (v1) {
+      const data = JSON.parse(v1);
+      state.apis = (data.apis || []).map(migrateApi);
+      state.envs = {};
+      const oldEnvs = data.envs || { default: {} };
+      Object.keys(oldEnvs).forEach(name => {
+        const oldVars = oldEnvs[name] || {};
+        const env = createEmptyEnv(name);
+        env.vars = Object.keys(oldVars).map(k => ({ key: k, value: oldVars[k], enabled: true }));
+        // 如果有 baseUrl 变量，提取出来
+        const baseUrlVar = env.vars.find(v => v.key === 'baseUrl' || v.key === 'base_url');
+        if (baseUrlVar) { env.baseUrl = baseUrlVar.value; }
+        state.envs[name] = env;
+      });
+      state.currentEnv = data.currentEnv || Object.keys(state.envs)[0] || '';
+      state.history = data.history || [];
+      migrateEnvs();
+      saveAll(); // 保存为 v2
+      return;
+    }
+  } catch (e) {
+    console.error('加载失败', e);
+  }
+}
+
+// 确保 envs 至少有一个，且结构完整
+function migrateEnvs() {
+  if (Object.keys(state.envs).length === 0) {
+    state.envs.default = createEmptyEnv('default');
+  }
+  if (!state.currentEnv || !state.envs[state.currentEnv]) {
+    state.currentEnv = Object.keys(state.envs)[0];
+  }
+  // 补全每个环境的字段
+  Object.keys(state.envs).forEach(name => {
+    const e = state.envs[name];
+    if (!e || typeof e !== 'object') { state.envs[name] = createEmptyEnv(name); return; }
+    e.name = e.name || name;
+    e.baseUrl = e.baseUrl || '';
+    e.headers = Array.isArray(e.headers) ? e.headers : [];
+    e.auth = e.auth || { type: 'none', token: '', user: '', pwd: '' };
+    e.cookies = Array.isArray(e.cookies) ? e.cookies : [];
+    e.vars = Array.isArray(e.vars) ? e.vars : [];
+  });
+}
+
+// v1 接口迁移（确保 request 结构完整）
+function migrateApi(api) {
+  api.id = api.id || uid();
+  api.request = api.request || createEmptyRequest();
+  const r = api.request;
+  r.method = r.method || api.method || 'GET';
+  r.url = r.url || api.url || '';
+  r.params = Array.isArray(r.params) ? r.params : [];
+  r.headers = Array.isArray(r.headers) ? r.headers : [];
+  r.bodyType = r.bodyType || 'none';
+  r.bodyContent = r.bodyContent || '';
+  r.bodyFormData = Array.isArray(r.bodyFormData) ? r.bodyFormData : [];
+  r.bodyUrlEncoded = Array.isArray(r.bodyUrlEncoded) ? r.bodyUrlEncoded : [];
+  r.auth = r.auth || { type: 'none', token: '', user: '', pwd: '' };
+  r.cookies = Array.isArray(r.cookies) ? r.cookies : [];
+  return api;
+}
+
+/* ---------- 环境变量替换 {{var}} ---------- */
+function getActiveEnv() {
+  return state.envs[state.currentEnv] || null;
+}
+
+function replaceVars(str) {
+  if (typeof str !== 'string') return str;
+  const env = getActiveEnv();
+  if (!env) return str;
+  const varMap = {};
+  // baseUrl 也作为变量可用
+  if (env.baseUrl) varMap.baseUrl = env.baseUrl;
+  env.vars.filter(v => v.enabled && v.key).forEach(v => { varMap[v.key] = v.value; });
+  return str.replace(/\{\{(\w+)\}\}/g, (m, name) => {
+    return varMap[name] !== undefined ? varMap[name] : m;
+  });
+}
+
+/* ---------- 接口列表渲染 ---------- */
+function renderApiList() {
+  const container = document.getElementById('apiList');
+  const keyword = document.getElementById('searchBox').value.trim().toLowerCase();
+  const list = state.apis
+    .filter(a => !keyword || a.name.toLowerCase().includes(keyword) || (a.url || '').toLowerCase().includes(keyword))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+  document.getElementById('apiCount').textContent = state.apis.length;
+
+  if (list.length === 0) {
+    container.innerHTML = `<div class="empty-tip" style="padding:40px 20px;">
+      <div class="icon">📭</div>
+      <div class="title">${keyword ? '无匹配接口' : '暂无接口'}</div>
+      <div class="desc">点击「+ 新建」创建第一个接口</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(api => {
+    let displayUrl = replaceVars(api.url || '');
+    try { displayUrl = new URL(displayUrl).pathname; } catch(e) {}
+    if (displayUrl.length > 30) displayUrl = displayUrl.slice(0, 30) + '...';
+    return `
+      <div class="api-item ${api.id === state.currentId ? 'active' : ''}" onclick="selectApi('${api.id}')">
+        <span class="method method-${api.method}">${api.method}</span>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;">
+          <span class="name">${escapeHtml(api.name)}</span>
+          <span class="url-hint">${escapeHtml(displayUrl)}</span>
+        </div>
+        <div class="row-actions">
+          <button class="icon-btn" title="复制" onclick="event.stopPropagation();duplicateApi('${api.id}')">⎘</button>
+          <button class="icon-btn" title="删除" onclick="event.stopPropagation();deleteApi('${api.id}')">×</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ---------- 环境选择器 ---------- */
+function renderEnvSelector() {
+  const sel = document.getElementById('envSelector');
+  const names = Object.keys(state.envs);
+  sel.innerHTML = names.map(n => `<option value="${n}" ${n===state.currentEnv?'selected':''}>${escapeHtml(state.envs[n].name || n)}</option>`).join('')
+    + `<option value="__none">（无环境）</option>`;
+  // 如果当前环境不在列表中，选无环境
+  if (!state.envs[state.currentEnv]) {
+    sel.value = '__none';
+  }
+  renderEnvInfo();
+}
+
+function renderEnvInfo() {
+  const info = document.getElementById('envInfo');
+  const env = getActiveEnv();
+  if (!env) { info.innerHTML = '<span style="color:#c0c4cc;">未选择环境</span>'; return; }
+  const tags = [];
+  if (env.baseUrl) tags.push(`<span class="tag">📍 ${escapeHtml(env.baseUrl)}</span>`);
+  const hCount = env.headers.filter(h => h.enabled && h.key).length;
+  if (hCount) tags.push(`<span class="tag">📋 Headers×${hCount}</span>`);
+  if (env.auth && env.auth.type !== 'none') tags.push(`<span class="tag">🔐 ${env.auth.type}</span>`);
+  const cCount = env.cookies.filter(c => c.enabled && c.key).length;
+  if (cCount) tags.push(`<span class="tag">🍪 Cookie×${cCount}</span>`);
+  const vCount = env.vars.filter(v => v.enabled && v.key).length;
+  if (vCount) tags.push(`<span class="tag">📝 Vars×${vCount}</span>`);
+  info.innerHTML = tags.length ? tags.join('') : '<span style="color:#c0c4cc;">环境无配置</span>';
+}
+
+function switchEnv(name) {
+  if (name === '__none') {
+    state.currentEnv = '';
+  } else {
+    state.currentEnv = name;
+  }
+  saveAll();
+  renderEnvSelector();
+  renderApiList();
+}
+
+/* ---------- 接口操作 ---------- */
+function newApi() {
+  const api = createEmptyApi();
+  state.apis.unshift(api);
+  state.currentId = api.id;
+  currentRequest = clone(api.request);
+  saveAll();
+  renderApiList();
+  renderUrlBar();
+  renderReqTab();
+  toast('已创建新接口');
+}
+
+function selectApi(id) {
+  const api = state.apis.find(a => a.id === id);
+  if (!api) return;
+  state.currentId = id;
+  currentRequest = clone(api.request);
+  saveAll();
+  renderApiList();
+  renderUrlBar();
+  renderReqTab();
+}
+
+function duplicateApi(id) {
+  const api = state.apis.find(a => a.id === id);
+  if (!api) return;
+  const copy = clone(api);
+  copy.id = uid();
+  copy.name = api.name + ' (副本)';
+  copy.createdAt = copy.updatedAt = Date.now();
+  state.apis.unshift(copy);
+  saveAll();
+  renderApiList();
+  toast('已复制');
+}
+
+function deleteApi(id) {
+  if (!confirm('确定删除该接口？')) return;
+  state.apis = state.apis.filter(a => a.id !== id);
+  if (state.currentId === id) {
+    state.currentId = null;
+    currentRequest = createEmptyRequest();
+    renderUrlBar();
+    renderReqTab();
+  }
+  saveAll();
+  renderApiList();
+  toast('已删除');
+}
+
+function saveCurrentApi() {
+  collectCurrentRequest();
+  if (state.currentId) {
+    const api = state.apis.find(a => a.id === state.currentId);
+    if (api) {
+      const name = prompt('接口名称：', api.name);
+      if (name === null) return;
+      api.name = name || api.name;
+      api.method = currentRequest.method;
+      api.url = currentRequest.url;
+      api.request = clone(currentRequest);
+      api.updatedAt = Date.now();
+    }
+  } else {
+    const name = prompt('接口名称：', '新建接口');
+    if (name === null) return;
+    const api = createEmptyApi();
+    api.name = name || '未命名接口';
+    api.method = currentRequest.method;
+    api.url = currentRequest.url;
+    api.request = clone(currentRequest);
+    state.apis.unshift(api);
+    state.currentId = api.id;
+  }
+  saveAll();
+  renderApiList();
+  renderUrlBar();
+  renderReqTab();
+  toast('已保存');
+}
+
+/* ---------- URL栏 ---------- */
+function renderUrlBar() {
+  document.getElementById('methodSelect').value = currentRequest.method;
+  document.getElementById('urlInput').value = currentRequest.url;
+  updateMethodColor();
+}
+
+function onMethodChange() {
+  currentRequest.method = document.getElementById('methodSelect').value;
+  updateMethodColor();
+}
+
+function updateMethodColor() {
+  const sel = document.getElementById('methodSelect');
+  sel.className = 'method-select ' + sel.value;
+}
+
+/* ---------- 请求Tab ---------- */
+function switchReqTab(name) {
+  state.activeReqTab = name;
+  document.querySelectorAll('#requestPanel .tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === name);
+  });
+  renderReqTab();
+}
+
+function renderReqTab() {
+  const content = document.getElementById('reqTabContent');
+  document.getElementById('paramsCount').textContent = countEnabled(currentRequest.params) ? '(' + countEnabled(currentRequest.params) + ')' : '';
+  document.getElementById('headersCount').textContent = countEnabled(currentRequest.headers) ? '(' + countEnabled(currentRequest.headers) + ')' : '';
+
+  switch (state.activeReqTab) {
+    case 'params':   content.innerHTML = renderKvTable('params', 'Query 参数'); break;
+    case 'headers':  content.innerHTML = renderHeadersTab(); break;
+    case 'body':     content.innerHTML = renderBodyEditor(); break;
+    case 'auth':     content.innerHTML = renderAuthEditor(); break;
+    case 'cookies':  content.innerHTML = renderKvTable('cookies', 'Cookie'); break;
+  }
+}
+
+function countEnabled(list) {
+  return list.filter(x => x.key && x.enabled !== false).length;
+}
+
+function renderHeadersTab() {
+  const env = getActiveEnv();
+  const envHeaders = env ? env.headers.filter(h => h.enabled && h.key) : [];
+  let envHint = '';
+  if (envHeaders.length) {
+    envHint = `<div style="margin-bottom:8px;padding:8px 10px;background:#f0f9ff;border:1px solid #d0e8ff;border-radius:4px;font-size:12px;color:#409eff;">
+      📋 当前环境「${escapeHtml(env.name)}」将自动附加 <b>${envHeaders.length}</b> 个 Header：
+      ${envHeaders.map(h => '<code>' + escapeHtml(h.key) + '</code>').join(', ')}
+      <span style="color:#909399;">（请求级同名 Header 会覆盖环境级）</span>
+    </div>`;
+  }
+  return envHint + renderKvTable('headers', '请求头');
+}
+
+function renderKvTable(type, title) {
+  const list = currentRequest[type];
+  return `
+    <div style="margin-bottom:8px;font-size:12px;color:#909399;">${title}</div>
+    <table class="kv-table">
+      <thead>
+        <tr>
+          <th class="check-col"></th>
+          <th style="width:35%;">Key</th>
+          <th>Value</th>
+          <th class="op-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${list.map((item, i) => `
+          <tr>
+            <td class="check-col"><input type="checkbox" ${item.enabled ? 'checked' : ''} onchange="updateKv('${type}', ${i}, 'enabled', this.checked)"></td>
+            <td><input type="text" placeholder="key" value="${escapeHtml(item.key)}" oninput="updateKv('${type}', ${i}, 'key', this.value)"></td>
+            <td><input type="text" placeholder="value" value="${escapeHtml(item.value)}" oninput="updateKv('${type}', ${i}, 'value', this.value)"></td>
+            <td class="op-col"><button class="icon-btn" onclick="removeKv('${type}', ${i})">×</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <button class="add-kv" onclick="addKv('${type}')">+ 添加参数</button>
+  `;
+}
+
+function addKv(type) {
+  currentRequest[type].push({ key: '', value: '', enabled: true });
+  renderReqTab();
+}
+
+function removeKv(type, i) {
+  currentRequest[type].splice(i, 1);
+  renderReqTab();
+}
+
+function updateKv(type, i, field, val) {
+  if (currentRequest[type][i]) {
+    currentRequest[type][i][field] = val;
+  }
+  if (type === 'params' || type === 'headers') {
+    document.getElementById(type + 'Count').textContent = countEnabled(currentRequest[type]) ? '(' + countEnabled(currentRequest[type]) + ')' : '';
+  }
+}
+
+function renderBodyEditor() {
+  const types = [
+    { v: 'none',                  l: 'none' },
+    { v: 'json',                  l: 'json' },
+    { v: 'form-data',             l: 'form-data' },
+    { v: 'x-www-form-urlencoded', l: 'x-www-form-urlencoded' },
+    { v: 'binary',                l: 'binary' },
+    { v: 'raw',                   l: 'raw' },
+  ];
+  const t = currentRequest.bodyType;
+  let body = '';
+  types.forEach(it => {
+    const checked = it.v === t;
+    body += `<label class="${checked ? 'checked' : ''}"><input type="radio" name="bodyType" value="${it.v}" ${checked ? 'checked' : ''} onchange="setBodyType('${it.v}')">${it.l}</label>`;
+  });
+  let editor = '';
+  if (t === 'none') {
+    editor = '<div style="padding:20px;color:#909399;text-align:center;">此请求不包含请求体</div>';
+  } else if (t === 'json' || t === 'raw') {
+    const ph = t === 'json' ? '{\n  "key": "value"\n}' : '纯文本内容';
+    editor = `<textarea class="body-area" id="bodyContentArea" placeholder="${ph}" oninput="currentRequest.bodyContent=this.value">${escapeHtml(currentRequest.bodyContent)}</textarea>`;
+  } else if (t === 'form-data' || t === 'x-www-form-urlencoded') {
+    const key = t === 'form-data' ? 'bodyFormData' : 'bodyUrlEncoded';
+    editor = renderKvTable(key, t === 'form-data' ? 'form-data 键值对' : 'urlencoded 键值对');
+  } else if (t === 'binary') {
+    if (currentRequest.bodyBinary) {
+      editor = `<div class="binary-file">
+        <span style="flex:1;">📎 ${escapeHtml(currentRequest.bodyBinary.name)} (${formatSize(currentRequest.bodyBinary.size)})</span>
+        <button class="btn btn-default" onclick="document.getElementById('binaryFileInput')&&document.getElementById('binaryFileInput').click()">更换</button>
+        <button class="btn btn-danger" onclick="currentRequest.bodyBinary=null;currentRequest._binaryFile=null;renderReqTab();">移除</button>
+      </div>
+      <input type="file" id="binaryFileInput" style="display:none" onchange="handleBinaryFile(event)">`;
+    } else {
+      editor = `<label class="binary-tip">
+        <div style="font-size:32px;">📁</div>
+        <div>点击选择文件（不上传到服务器，仅在浏览器内发送）</div>
+        <input type="file" onchange="handleBinaryFile(event)">
+      </label>`;
+    }
+  }
+  return `<div class="body-type-bar">${body}</div>${editor}`;
+}
+
+function setBodyType(t) {
+  currentRequest.bodyType = t;
+  renderReqTab();
+}
+
+function handleBinaryFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  currentRequest.bodyBinary = { name: f.name, size: f.size, type: f.type };
+  currentRequest._binaryFile = f;
+  renderReqTab();
+}
+
+function renderAuthEditor() {
+  const a = currentRequest.auth;
+  const env = getActiveEnv();
+  let envHint = '';
+  if (env && env.auth && env.auth.type !== 'none') {
+    envHint = `<div style="margin-bottom:10px;padding:8px 10px;background:#f0f9ff;border:1px solid #d0e8ff;border-radius:4px;font-size:12px;color:#409eff;">
+      🔐 环境已配置 <b>${env.auth.type}</b> 认证。此处选择「无」时将使用环境认证；选择其他类型则覆盖环境配置。
+    </div>`;
+  }
+  return envHint + `
+    <table class="kv-table" style="max-width:600px;">
+      <tr>
+        <td style="width:140px;"><b>认证类型</b></td>
+        <td>
+          <select onchange="currentRequest.auth.type=this.value;renderReqTab()">
+            <option value="none" ${a.type==='none'?'selected':''}>无（使用环境配置）</option>
+            <option value="bearer" ${a.type==='bearer'?'selected':''}>Bearer Token</option>
+            <option value="basic" ${a.type==='basic'?'selected':''}>Basic Auth</option>
+          </select>
+        </td>
+      </tr>
+      ${a.type === 'bearer' ? `
+      <tr>
+        <td><b>Token</b></td>
+        <td><input type="text" placeholder="eyJhbGciOi..." value="${escapeHtml(a.token)}" oninput="currentRequest.auth.token=this.value"></td>
+      </tr>` : ''}
+      ${a.type === 'basic' ? `
+      <tr>
+        <td><b>用户名</b></td>
+        <td><input type="text" value="${escapeHtml(a.user)}" oninput="currentRequest.auth.user=this.value"></td>
+      </tr>
+      <tr>
+        <td><b>密码</b></td>
+        <td><input type="text" value="${escapeHtml(a.pwd)}" oninput="currentRequest.auth.pwd=this.value"></td>
+      </tr>` : ''}
+    </table>
+    <div style="margin-top:12px;color:#909399;font-size:12px;">认证信息会附加到请求头中发送</div>
+  `;
+}
+
+/* ---------- 收集当前请求 ---------- */
+function collectCurrentRequest() {
+  currentRequest.method = document.getElementById('methodSelect').value;
+  currentRequest.url = document.getElementById('urlInput').value;
+  const ta = document.getElementById('bodyContentArea');
+  if (ta) currentRequest.bodyContent = ta.value;
+}
+
+/* ========================================================================
+ *  发送请求 - 核心逻辑：环境配置应用
+ * ======================================================================== */
+async function sendRequest() {
+  collectCurrentRequest();
+  if (!currentRequest.url) { toast('请输入URL'); return; }
+
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  btn.textContent = '发送中...';
+
+  const env = getActiveEnv();
+  const logs = [];
+  function log(level, msg) { logs.push({ level, msg, time: nowStr() }); }
+
+  // 1. URL 处理：变量替换 + baseUrl 拼接
+  let rawUrl = currentRequest.url.trim();
+  let url = replaceVars(rawUrl);
+
+  // 如果不是完整URL，尝试用环境 baseUrl 拼接
+  if (!/^https?:\/\//i.test(url)) {
+    if (env && env.baseUrl) {
+      const base = replaceVars(env.baseUrl).replace(/\/+$/, '');
+      url = base + '/' + url.replace(/^\/+/, '');
+      log('info', `使用环境 baseUrl: ${base}`);
+    } else {
+      log('warn', 'URL 非完整地址且环境未配置 baseUrl，可能无法访问');
+    }
+  }
+
+  // 2. Query 参数
+  const enabledParams = currentRequest.params.filter(p => p.enabled && p.key);
+  if (enabledParams.length) {
+    try {
+      const u = new URL(url);
+      enabledParams.forEach(p => u.searchParams.append(p.key, replaceVars(p.value)));
+      url = u.toString();
+    } catch(e) {
+      const sep = url.includes('?') ? '&' : '?';
+      const qs = enabledParams.map(p => encodeURIComponent(p.key) + '=' + encodeURIComponent(replaceVars(p.value))).join('&');
+      url = url + sep + qs;
+    }
+  }
+
+  // 3. Headers 合并：环境 headers（低优先级）+ 请求 headers（高优先级）
+  const headers = {};
+  const headerSources = []; // 用于请求详情展示来源
+  if (env) {
+    env.headers.filter(h => h.enabled && h.key).forEach(h => {
+      const k = h.key;
+      headers[k] = replaceVars(h.value);
+      headerSources.push({ key: k, value: headers[k], from: 'env' });
+    });
+  }
+  currentRequest.headers.filter(h => h.enabled && h.key).forEach(h => {
+    const k = h.key;
+    const existed = headers[k] !== undefined;
+    headers[k] = replaceVars(h.value);
+    headerSources.push({ key: k, value: headers[k], from: 'req' });
+    if (existed) log('info', `请求 Header「${k}」覆盖环境配置`);
+  });
+
+  // 自动补全 content-type
+  if (!Object.keys(headers).some(k => k.toLowerCase() === 'content-type')) {
+    if (currentRequest.bodyType === 'json') { headers['Content-Type'] = 'application/json'; headerSources.push({ key: 'Content-Type', value: 'application/json', from: 'auto' }); }
+    else if (currentRequest.bodyType === 'x-www-form-urlencoded') { headers['Content-Type'] = 'application/x-www-form-urlencoded'; headerSources.push({ key: 'Content-Type', value: 'application/x-www-form-urlencoded', from: 'auto' }); }
+  }
+
+  // 4. 认证：请求级优先，否则用环境级
+  let authUsed = null;
+  if (currentRequest.auth.type !== 'none') {
+    authUsed = { ...currentRequest.auth, from: 'req' };
+  } else if (env && env.auth && env.auth.type !== 'none') {
+    authUsed = { ...env.auth, from: 'env' };
+    log('info', `使用环境认证: ${authUsed.type}`);
+  }
+  if (authUsed) {
+    if (authUsed.type === 'bearer' && authUsed.token) {
+      headers['Authorization'] = 'Bearer ' + replaceVars(authUsed.token);
+      headerSources.push({ key: 'Authorization', value: 'Bearer ***', from: authUsed.from });
+    } else if (authUsed.type === 'basic' && authUsed.user) {
+      headers['Authorization'] = 'Basic ' + btoa(authUsed.user + ':' + (authUsed.pwd || ''));
+      headerSources.push({ key: 'Authorization', value: 'Basic ***', from: authUsed.from });
+    }
+  }
+
+  // 5. Cookies 合并：环境 + 请求
+  const allCookies = [];
+  if (env) allCookies.push(...env.cookies.filter(c => c.enabled && c.key));
+  allCookies.push(...currentRequest.cookies.filter(c => c.enabled && c.key));
+  const cookieStr = allCookies.map(c => c.key + '=' + replaceVars(c.value)).join('; ');
+  if (cookieStr) {
+    headers['Cookie'] = cookieStr;
+    headerSources.push({ key: 'Cookie', value: cookieStr, from: allCookies.length > currentRequest.cookies.length ? 'env+req' : 'req' });
+  }
+
+  // 6. Body
+  let body = null;
+  if (currentRequest.method !== 'GET' && currentRequest.method !== 'HEAD') {
+    if (currentRequest.bodyType === 'json' || currentRequest.bodyType === 'raw') {
+      body = replaceVars(currentRequest.bodyContent);
+    } else if (currentRequest.bodyType === 'x-www-form-urlencoded') {
+      const params = new URLSearchParams();
+      currentRequest.bodyUrlEncoded.filter(p => p.enabled && p.key).forEach(p => params.append(p.key, replaceVars(p.value)));
+      body = params.toString();
+    } else if (currentRequest.bodyType === 'form-data') {
+      const fd = new FormData();
+      currentRequest.bodyFormData.filter(p => p.enabled && p.key).forEach(p => {
+        if (p.isFile && p._file) fd.append(p.key, p._file, p._file.name);
+        else fd.append(p.key, replaceVars(p.value));
+      });
+      body = fd;
+      delete headers['Content-Type']; // 让浏览器自动设置 boundary
+    } else if (currentRequest.bodyType === 'binary' && currentRequest._binaryFile) {
+      body = currentRequest._binaryFile;
+    }
+  }
+
+  const reqDetail = { url, method: currentRequest.method, headers, headerSources, body, time: Date.now() };
+
+  // 代理模式：将最终 URL 改写为本地代理，绕过浏览器 CORS 限制
+  let fetchUrl = url;
+  if (state.proxyMode) {
+    fetchUrl = `http://localhost:${state.proxyPort}/proxy?url=${encodeURIComponent(url)}`;
+    log('info', `🔀 通过本地代理: localhost:${state.proxyPort}`);
+  }
+
+  log('info', `→ ${currentRequest.method} ${url}`);
+
+  const startTime = performance.now();
+  let resp = null;
+  let error = null;
+
+  try {
+    const fetchOpts = { method: currentRequest.method, headers };
+    if (body) fetchOpts.body = body;
+    resp = await fetch(fetchUrl, fetchOpts);
+  } catch (e) {
+    error = e;
+    log('error', '请求失败: ' + e.message);
+  }
+
+  const endTime = performance.now();
+  const duration = Math.round(endTime - startTime);
+
+  let respData = null, respBlob = null, respText = '', respHeaders = {}, respType = '';
+
+  if (resp) {
+    resp.headers.forEach((v, k) => { respHeaders[k] = v; });
+    const contentType = resp.headers.get('content-type') || '';
+    respType = contentType;
+    try {
+      respBlob = await resp.blob();
+      respText = await respBlob.text();
+      log('info', `← ${resp.status} ${resp.statusText} (${duration}ms, ${formatSize(respBlob.size)})`);
+      try { if (contentType.includes('json')) respData = JSON.parse(respText); } catch(e) {}
+    } catch(e) {
+      log('error', '读取响应失败: ' + e.message);
+    }
+  }
+
+  // 历史
+  state.history.unshift({
+    id: uid(),
+    method: currentRequest.method,
+    url: currentRequest.url,
+    env: state.currentEnv,
+    status: resp ? resp.status : 0,
+    duration,
+    size: respBlob ? respBlob.size : 0,
+    time: Date.now(),
+  });
+  if (state.history.length > 50) state.history = state.history.slice(0, 50);
+  saveAll();
+
+  state.currentResponse = {
+    request: reqDetail,
+    response: resp,
+    respText, respBlob, respHeaders, respData, respType,
+    status: resp ? resp.status : 0,
+    statusText: resp ? resp.statusText : '请求失败',
+    duration, size: respBlob ? respBlob.size : 0,
+    error, logs,
+  };
+
+  // 根据响应类型自动切换视图：图片/HTML 默认预览，JSON 默认美化
+  const ct = (respType || '').toLowerCase();
+  const viewSel = document.getElementById('viewSelect');
+  if (viewSel) {
+    if (ct.includes('image/') || ct.includes('html') || ct.includes('text/html')) {
+      viewSel.value = 'preview';
+    } else if (ct.includes('json') || ct.includes('xml')) {
+      viewSel.value = 'pretty';
+    }
+  }
+  // 自动切换到响应 Tab（防止用户在看 Headers/请求详情时错过结果）
+  switchResTab('response');
+
+  renderResponseMeta();
+  renderResponseBody();
+  // 仅渲染当前激活 Tab 的内容，避免覆盖响应区
+  if (state.activeResTab === 'console') renderConsole();
+  else if (state.activeResTab === 'request') renderRequestDetail();
+  else if (state.activeResTab === 'respHeaders') renderRespHeaders();
+
+  btn.disabled = false;
+  btn.textContent = '发送';
+}
+
+/* ---------- 响应渲染 ---------- */
+function renderResponseMeta() {
+  const r = state.currentResponse;
+  if (!r) return;
+  const status = r.status;
+  let cls = 'status-0';
+  if (status >= 200 && status < 300) cls = 'status-2xx';
+  else if (status >= 300 && status < 400) cls = 'status-3xx';
+  else if (status >= 400 && status < 500) cls = 'status-4xx';
+  else if (status >= 500) cls = 'status-5xx';
+
+  document.getElementById('metaStatus').innerHTML = `<span class="status ${cls}">${status}</span> ${escapeHtml(r.statusText || '')}`;
+  document.getElementById('metaTime').textContent = formatTime(r.duration);
+  document.getElementById('metaSize').textContent = formatSize(r.size);
+  document.getElementById('respInfo').textContent = r.respType ? 'Content-Type: ' + r.respType : '';
+}
+
+function switchResTab(name) {
+  state.activeResTab = name;
+  document.querySelectorAll('#responsePanel .tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.rtab === name);
+  });
+  if (name === 'response') renderResponseBody();
+  else if (name === 'respHeaders') renderRespHeaders();
+  else if (name === 'request') renderRequestDetail();
+  else if (name === 'console') renderConsole();
+}
+
+function renderResponseBody() {
+  const c = document.getElementById('resTabContent');
+  const r = state.currentResponse;
+  if (!r) {
+    c.innerHTML = `<div class="empty-tip"><div class="icon">📡</div><div class="title">暂无响应</div><div class="desc">点击「发送」按钮发起请求</div></div>`;
+    return;
+  }
+  if (r.error && !r.response) {
+    c.innerHTML = `<div class="empty-tip"><div class="icon">⚠️</div><div class="title">请求失败</div><div class="desc">${escapeHtml(r.error.message)}<br><br>可能原因：<br>• 跨域限制 (CORS)<br>• 网络不通<br>• URL 不正确</div></div>`;
+    return;
+  }
+
+  const view = document.getElementById('viewSelect').value;
+  const text = r.respText || '';
+  const type = r.respType || '';
+
+  if (view === 'pretty') {
+    if (r.respData) {
+      c.innerHTML = `<pre class="response-body">${highlightJson(r.respData)}</pre>`;
+    } else if (type.includes('html') || type.includes('xml')) {
+      c.innerHTML = `<pre class="response-body">${escapeHtml(text)}</pre>`;
+    } else {
+      c.innerHTML = `<pre class="response-body">${escapeHtml(text) || '<span style="color:#c0c4cc;">响应体为空</span>'}</pre>`;
+    }
+  } else if (view === 'raw') {
+    c.innerHTML = `<pre class="response-body">${escapeHtml(text) || '<span style="color:#c0c4cc;">响应体为空</span>'}</pre>`;
+  } else if (view === 'preview') {
+    if (type.includes('image/')) {
+      const url = URL.createObjectURL(r.respBlob);
+      c.innerHTML = `<div style="padding:16px;text-align:center;"><img class="preview-img" src="${url}" alt="preview"></div>`;
+    } else if (type.includes('html')) {
+      c.innerHTML = `<iframe class="preview-iframe" srcdoc="${escapeHtml(text)}"></iframe>`;
+    } else if (r.respData) {
+      c.innerHTML = `<pre class="response-body">${highlightJson(r.respData)}</pre>`;
+    } else {
+      c.innerHTML = `<pre class="response-body">${escapeHtml(text) || '<span style="color:#c0c4cc;">响应体为空</span>'}</pre>`;
+    }
+  }
+}
+
+function renderRespHeaders() {
+  const c = document.getElementById('resTabContent');
+  const r = state.currentResponse;
+  if (!r || !r.respHeaders || Object.keys(r.respHeaders).length === 0) {
+    c.innerHTML = `
+      <div class="cors-banner">
+        <div class="cors-title">⚠️ 浏览器 CORS 限制说明</div>
+        <div>浏览器 fetch 跨域请求时，<b>只暴露 7 个安全响应头</b>：<br>
+        <code>Cache-Control</code> · <code>Content-Language</code> · <code>Content-Length</code> · <code>Content-Type</code> · <code>Expires</code> · <code>Last-Modified</code> · <code>Pragma</code><br>
+        其他 header（如 <code>Captcha-Key</code>、<code>Authorization</code>、<code>Set-Cookie</code> 等）需服务端响应 <code>Access-Control-Expose-Headers</code> 才会返回。<br>
+        现场解决方案：①服务端配置 expose-headers ②浏览器装「Allow CORS」扩展 ③使用代理转发。</div>
+      </div>
+      <div class="empty-tip"><div class="icon">📋</div><div class="title">暂无响应头</div></div>
+    `;
+    return;
+  }
+  const html = Object.entries(r.respHeaders).map(([k, v]) =>
+    `<div class="h-key">${escapeHtml(k)}</div><div class="h-val">${escapeHtml(v)}</div>`
+  ).join('');
+  c.innerHTML = `
+    <div class="cors-banner">
+      <div class="cors-title">ℹ️ CORS 说明</div>
+      <div class="cors-list">仅显示浏览器已暴露的响应头。若缺少预期 header（如 <code>Captcha-Key</code>），需服务端在 <code>Access-Control-Expose-Headers</code> 中显式声明。</div>
+    </div>
+    <div style="padding:12px 16px;"><div class="header-list">${html}</div></div>
+  `;
+}
+
+function renderRequestDetail() {
+  const c = document.getElementById('resTabContent');
+  const r = state.currentResponse;
+  if (!r || !r.request) {
+    c.innerHTML = `<div class="empty-tip"><div class="icon">📤</div><div class="title">暂无请求详情</div><div class="desc">点击「发送」按钮发起请求后查看</div></div>`;
+    return;
+  }
+  const req = r.request;
+  const subTab = state.activeReqDetailTab || 'header';
+
+  // 解析 URL
+  let pathPart = req.url, queryStr = '';
+  const qIdx = req.url.indexOf('?');
+  if (qIdx >= 0) { pathPart = req.url.substring(0, qIdx); queryStr = req.url.substring(qIdx + 1); }
+
+  // 提取 path 段
+  const pathSegs = (() => {
+    try {
+      const u = new URL(pathPart);
+      return u.pathname.split('/').filter(Boolean);
+    } catch(e) {
+      return pathPart.split('/').filter(Boolean);
+    }
+  })();
+
+  // Query 参数解析
+  const queryRows = queryStr ? queryStr.split('&').map(p => {
+    const [k, v=''] = p.split('=');
+    return { k: decodeURIComponent(k), v: decodeURIComponent(v) };
+  }) : [];
+
+  // Header 来源
+  const sources = req.headerSources || [];
+
+  // 渲染各子 Tab 内容
+  let content = '';
+  if (subTab === 'header') {
+    const rows = sources.length
+      ? sources.map(s => `<tr><td class="k">${escapeHtml(s.key)}</td><td class="v${s.from === 'env' || s.from === 'env+req' ? ' env' : ''}">${escapeHtml(s.value)}</td></tr>`).join('')
+      : `<tr><td colspan="2" class="empty">无 Header</td></tr>`;
+    content = `<table class="req-table">
+      <thead><tr><th>参数名</th><th>参数值</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  } else if (subTab === 'query') {
+    const rows = queryRows.length
+      ? queryRows.map(p => `<tr><td class="k">${escapeHtml(p.k)}</td><td class="v">${escapeHtml(p.v)}</td></tr>`).join('')
+      : `<tr><td colspan="2" class="empty">无 Query 参数</td></tr>`;
+    content = `<table class="req-table">
+      <thead><tr><th>参数名</th><th>参数值</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  } else if (subTab === 'path') {
+    const rows = pathSegs.length
+      ? pathSegs.map((seg, i) => `<tr><td class="k">path[${i}]</td><td class="v">/${escapeHtml(seg)}</td></tr>`).join('')
+      : `<tr><td colspan="2" class="empty">无 Path 参数</td></tr>`;
+    content = `<table class="req-table">
+      <thead><tr><th>参数名</th><th>参数值</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  } else if (subTab === 'body') {
+    let bodyHtml = '';
+    if (req.body == null) bodyHtml = '<span class="req-body-empty">无 Body</span>';
+    else if (typeof req.body === 'string') bodyHtml = escapeHtml(req.body);
+    else if (req.body instanceof FormData) {
+      const entries = [];
+      req.body.forEach((v, k) => entries.push([k, v instanceof File ? `[File] ${v.name} (${formatSize(v.size)})` : v]));
+      bodyHtml = 'FormData:\n' + entries.map(([k, v]) => k + ' = ' + v).join('\n');
+    } else if (req.body instanceof Blob) {
+      bodyHtml = `Binary: ${req.body.name || 'file'} (${formatSize(req.body.size)})`;
+    } else bodyHtml = escapeHtml(String(req.body));
+    content = `<div class="req-body-content">${bodyHtml || '<span class="req-body-empty">无 Body</span>'}</div>`;
+  }
+
+  c.innerHTML = `
+    <div class="req-section">
+      <div class="req-section-title">请求参数</div>
+      <div style="margin-bottom:10px;color:#606266;font-size:12px;">
+        <b style="color:${getMethodColor(req.method)};">${escapeHtml(req.method)}</b>
+        <span style="font-family:Consolas,Monaco,monospace;">${escapeHtml(pathPart)}</span>
+        ${queryStr ? `<span style="color:#909399;font-size:11px;">?${escapeHtml(queryStr)}</span>` : ''}
+      </div>
+      <div class="req-subtabs">
+        <div class="req-subtab ${subTab === 'header' ? 'active' : ''}" onclick="switchReqDetailTab('header')">Header <span style="color:#909399;font-size:11px;">(${sources.length})</span></div>
+        <div class="req-subtab ${subTab === 'query' ? 'active' : ''}" onclick="switchReqDetailTab('query')">Query <span style="color:#909399;font-size:11px;">(${queryRows.length})</span></div>
+        <div class="req-subtab ${subTab === 'path' ? 'active' : ''}" onclick="switchReqDetailTab('path')">Path <span style="color:#909399;font-size:11px;">(${pathSegs.length})</span></div>
+        <div class="req-subtab ${subTab === 'body' ? 'active' : ''}" onclick="switchReqDetailTab('body')">Body</div>
+      </div>
+      ${content}
+    </div>
+  `;
+}
+
+function switchReqDetailTab(name) {
+  state.activeReqDetailTab = name;
+  renderRequestDetail();
+}
+
+function getMethodColor(m) {
+  return ({GET:'#67c23a',POST:'#ff7d00',PUT:'#409eff',DELETE:'#f56c6c',PATCH:'#9b59b6',HEAD:'#909399',OPTIONS:'#909399'})[m] || '#606266';
+}
+
+function renderConsole() {
+  const c = document.getElementById('resTabContent');
+  const r = state.currentResponse;
+  if (!r || !r.logs || r.logs.length === 0) {
+    c.innerHTML = `<div class="empty-tip"><div class="icon">🖥</div><div class="title">暂无日志</div></div>`;
+    return;
+  }
+  const html = r.logs.map(l =>
+    `<div class="log-line log-${l.level}"><span class="log-time">[${l.time}]</span>${escapeHtml(l.msg)}</div>`
+  ).join('');
+  c.innerHTML = `<div style="padding:8px 16px;"><div class="console-log">${html}</div></div>`;
+}
+
+function clearResponse() {
+  state.currentResponse = null;
+  renderResponseMeta();
+  renderResponseBody();
+  document.getElementById('metaStatus').textContent = '--';
+  document.getElementById('metaTime').textContent = '--';
+  document.getElementById('metaSize').textContent = '--';
+  document.getElementById('respInfo').textContent = '';
+}
+
+function copyResponse() {
+  const r = state.currentResponse;
+  if (!r || !r.respText) { toast('无响应可复制'); return; }
+  navigator.clipboard.writeText(r.respText).then(() => toast('已复制到剪贴板'));
+}
+
+function downloadResponse() {
+  const r = state.currentResponse;
+  if (!r || !r.respBlob) { toast('无响应可下载'); return; }
+  const url = URL.createObjectURL(r.respBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'response_' + Date.now();
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ---------- JSON 高亮 ---------- */
+function highlightJson(obj) {
+  let json = JSON.stringify(obj, null, 2);
+  json = escapeHtml(json);
+  json = json.replace(/&quot;([^&]+?)&quot;(\s*:\s*)/g, (m, key, sep) => {
+    return `<span class="json-key">&quot;${key}&quot;</span>${sep}`;
+  });
+  json = json.replace(/:\s*&quot;([^&]*?)&quot;/g, ': <span class="json-string">&quot;$1&quot;</span>');
+  json = json.replace(/:\s*(-?\d+\.?\d*)/g, ': <span class="json-number">$1</span>');
+  json = json.replace(/:\s*(true|false)/g, ': <span class="json-boolean">$1</span>');
+  json = json.replace(/:\s*(null)/g, ': <span class="json-null">$1</span>');
+  return json;
+}
+
+/* ========================================================================
+ *  环境管理 Modal
+ * ======================================================================== */
+let envEditBuffer = null;  // 编辑中的环境副本
+
+function showEnvModal() {
+  const envNames = Object.keys(state.envs);
+  if (!state.currentEnv && envNames.length) state.currentEnv = envNames[0];
+  envEditBuffer = clone(getActiveEnv() || createEmptyEnv('default'));
+  renderEnvModal();
+}
+
+function renderEnvModal() {
+  const envNames = Object.keys(state.envs);
+  const e = envEditBuffer;
+  const body = `
+    <div class="form-row">
+      <label>当前环境</label>
+      <select onchange="switchEnvInModal(this.value)">
+        ${envNames.map(n => `<option value="${n}" ${n===state.currentEnv?'selected':''}>${escapeHtml(state.envs[n].name || n)}</option>`).join('')}
+        <option value="__none" ${!state.currentEnv?'selected':''}>（无环境）</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>环境名称（显示用）</label>
+      <input type="text" value="${escapeHtml(e.name)}" oninput="envEditBuffer.name=this.value">
+    </div>
+
+    <div class="env-section">
+      <div class="env-section-title">
+        <span>📍 Base URL</span>
+        <span style="font-size:11px;color:#909399;font-weight:400;">请求URL非完整地址时自动拼接</span>
+      </div>
+      <div class="env-section-body">
+        <input type="text" style="width:100%;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;" placeholder="http://localhost:8080" value="${escapeHtml(e.baseUrl)}" oninput="envEditBuffer.baseUrl=this.value">
+      </div>
+    </div>
+
+    <div class="env-section">
+      <div class="env-section-title"><span>📋 通用 Headers</span><button class="btn-mini" style="padding:2px 8px;font-size:11px;border:1px solid #dcdfe6;border-radius:3px;background:#fff;" onclick="addEnvField('headers')">+ 添加</button></div>
+      <div class="env-section-body">${renderEnvKvTable('headers', e.headers)}</div>
+    </div>
+
+    <div class="env-section">
+      <div class="env-section-title"><span>🔐 认证</span></div>
+      <div class="env-section-body">
+        <select onchange="envEditBuffer.auth.type=this.value;renderEnvModal()" style="padding:4px 8px;border:1px solid #dcdfe6;border-radius:4px;margin-bottom:8px;">
+          <option value="none" ${e.auth.type==='none'?'selected':''}>无</option>
+          <option value="bearer" ${e.auth.type==='bearer'?'selected':''}>Bearer Token</option>
+          <option value="basic" ${e.auth.type==='basic'?'selected':''}>Basic Auth</option>
+        </select>
+        ${e.auth.type === 'bearer' ? `<input type="text" style="width:100%;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;" placeholder="Token" value="${escapeHtml(e.auth.token)}" oninput="envEditBuffer.auth.token=this.value">` : ''}
+        ${e.auth.type === 'basic' ? `
+          <input type="text" style="width:100%;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;margin-bottom:6px;" placeholder="用户名" value="${escapeHtml(e.auth.user)}" oninput="envEditBuffer.auth.user=this.value">
+          <input type="text" style="width:100%;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;" placeholder="密码" value="${escapeHtml(e.auth.pwd)}" oninput="envEditBuffer.auth.pwd=this.value">
+        ` : ''}
+      </div>
+    </div>
+
+    <div class="env-section">
+      <div class="env-section-title"><span>🍪 通用 Cookies</span><button class="btn-mini" style="padding:2px 8px;font-size:11px;border:1px solid #dcdfe6;border-radius:3px;background:#fff;" onclick="addEnvField('cookies')">+ 添加</button></div>
+      <div class="env-section-body">${renderEnvKvTable('cookies', e.cookies)}</div>
+    </div>
+
+    <div class="env-section">
+      <div class="env-section-title">
+        <span>📝 变量 Variables</span>
+        <span style="font-size:11px;color:#909399;font-weight:400;">在 URL/Header/Body 中用 {{name}} 引用</span>
+      </div>
+      <div class="env-section-body">${renderEnvKvTable('vars', e.vars)}</div>
+    </div>
+  `;
+  const footer = `
+    <button class="btn btn-default" onclick="addNewEnv()">+ 新建环境</button>
+    <button class="btn btn-default" onclick="exportCurrentEnv()">导出此环境</button>
+    <button class="btn btn-default" onclick="importEnv()">导入环境</button>
+    ${envNames.length > 1 ? `<button class="btn btn-danger" onclick="deleteCurrentEnv()">删除</button>` : ''}
+    <span style="flex:1;"></span>
+    <button class="btn btn-default" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="saveEnvEdit()">保存</button>
+  `;
+  showModal('⚙ 环境管理', body, footer);
+}
+
+function renderEnvKvTable(field, list) {
+  if (!list || !list.length) {
+    return '<div style="color:#c0c4cc;font-size:12px;padding:4px 0;">暂无，点击右上角「+ 添加」</div>';
+  }
+  return `
+    <table class="kv-table">
+      <thead><tr><th class="check-col"></th><th style="width:35%;">Key</th><th>Value</th><th class="op-col"></th></tr></thead>
+      <tbody>
+        ${list.map((item, i) => `
+          <tr>
+            <td class="check-col"><input type="checkbox" ${item.enabled ? 'checked' : ''} onchange="envEditBuffer.${field}[${i}].enabled=this.checked;renderEnvModal()"></td>
+            <td><input type="text" value="${escapeHtml(item.key)}" oninput="envEditBuffer.${field}[${i}].key=this.value"></td>
+            <td><input type="text" value="${escapeHtml(item.value)}" oninput="envEditBuffer.${field}[${i}].value=this.value"></td>
+            <td class="op-col"><button class="icon-btn" onclick="envEditBuffer.${field}.splice(${i},1);renderEnvModal()">×</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <button class="add-kv" onclick="addEnvField('${field}')">+ 添加</button>
+  `;
+}
+
+function addEnvField(field) {
+  if (!envEditBuffer[field]) envEditBuffer[field] = [];
+  envEditBuffer[field].push({ key: '', value: '', enabled: true });
+  renderEnvModal();
+}
+
+function switchEnvInModal(name) {
+  // 先保存当前编辑到 state
+  saveEnvEdit(true);
+  if (name === '__none') {
+    state.currentEnv = '';
+  } else {
+    state.currentEnv = name;
+  }
+  envEditBuffer = clone(getActiveEnv() || createEmptyEnv('default'));
+  renderEnvModal();
+}
+
+function saveEnvEdit(silent) {
+  if (!state.currentEnv) {
+    // 如果当前是无环境，需要创建一个
+    const name = envEditBuffer.name || ('env_' + Date.now());
+    state.currentEnv = name;
+    state.envs[name] = envEditBuffer;
+  } else {
+    // 如果改了名字，需要重命名 key
+    const oldKey = state.currentEnv;
+    const newKey = envEditBuffer.name || oldKey;
+    if (newKey !== oldKey) {
+      state.envs[newKey] = envEditBuffer;
+      delete state.envs[oldKey];
+      state.currentEnv = newKey;
+    } else {
+      state.envs[oldKey] = envEditBuffer;
+    }
+  }
+  saveAll();
+  renderEnvSelector();
+  renderApiList();
+  if (!silent) {
+    closeModal();
+    toast('环境已保存');
+  }
+}
+
+function addNewEnv() {
+  saveEnvEdit(true);
+  const name = prompt('新环境名称（作为唯一标识）：', 'env_' + Date.now());
+  if (!name || state.envs[name]) {
+    if (name) toast('环境已存在');
+    return;
+  }
+  const env = createEmptyEnv(name);
+  state.envs[name] = env;
+  state.currentEnv = name;
+  saveAll();
+  envEditBuffer = clone(env);
+  renderEnvModal();
+}
+
+function deleteCurrentEnv() {
+  if (!state.currentEnv) { toast('未选择环境'); return; }
+  if (Object.keys(state.envs).length <= 1) { toast('至少保留一个环境'); return; }
+  if (!confirm(`删除环境「${state.currentEnv}」？`)) return;
+  delete state.envs[state.currentEnv];
+  state.currentEnv = Object.keys(state.envs)[0];
+  saveAll();
+  envEditBuffer = clone(getActiveEnv());
+  renderEnvModal();
+  renderEnvSelector();
+}
+
+function exportCurrentEnv() {
+  saveEnvEdit(true);
+  const env = getActiveEnv();
+  if (!env) { toast('未选择环境'); return; }
+  // 导出为 Postman Environment 格式 + 自有扩展
+  const postmanEnv = {
+    name: env.name,
+    values: [
+      ...(env.baseUrl ? [{ key: 'baseUrl', value: env.baseUrl, enabled: true }] : []),
+      ...env.vars.filter(v => v.enabled && v.key).map(v => ({ key: v.key, value: v.value, enabled: v.enabled })),
+    ],
+    // 自有扩展（Postman 不识别但不影响）
+    _baseUrl: env.baseUrl,
+    _headers: env.headers,
+    _auth: env.auth,
+    _cookies: env.cookies,
+  };
+  const blob = new Blob([JSON.stringify(postmanEnv, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'env_' + (env.name || 'export') + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('环境已导出');
+}
+
+function importEnv() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        // Postman Environment 格式
+        if (data.values && Array.isArray(data.values)) {
+          const name = data.name || ('imported_' + Date.now());
+          const env = createEmptyEnv(name);
+          const baseUrlVar = data.values.find(v => v.key === 'baseUrl' || v.key === 'base_url');
+          if (baseUrlVar) env.baseUrl = baseUrlVar.value;
+          env.vars = data.values.filter(v => v.key !== 'baseUrl' && v.key !== 'base_url').map(v => ({
+            key: v.key, value: v.value, enabled: v.enabled !== false,
+          }));
+          // 自有扩展
+          if (data._baseUrl) env.baseUrl = data._baseUrl;
+          if (data._headers) env.headers = data._headers;
+          if (data._auth) env.auth = data._auth;
+          if (data._cookies) env.cookies = data._cookies;
+          state.envs[name] = env;
+          state.currentEnv = name;
+          saveAll();
+          envEditBuffer = clone(env);
+          renderEnvModal();
+          renderEnvSelector();
+          toast(`已导入环境「${name}」`);
+        } else {
+          toast('无法识别的环境文件格式');
+        }
+      } catch (err) {
+        toast('导入失败：' + err.message);
+      }
+    };
+    reader.readAsText(f);
+  };
+  input.click();
+}
+
+/* ========================================================================
+ *  导入导出菜单 - 支持 Postman v2.1 / 自有格式
+ * ======================================================================== */
+function showImportMenu(event) {
+  event.stopPropagation();
+  const menu = `
+    <div class="format-menu" style="top:${event.clientY}px;left:${event.clientX - 200}px;" onclick="event.stopPropagation()">
+      <div class="format-menu-item" onclick="closeMenu();importFromFile('postman')">
+        <span>📦 导入 Postman Collection (v2.1)</span>
+        <span class="sub">兼容 Postman / ApiPost 导出的 JSON</span>
+      </div>
+      <div class="format-menu-item" onclick="closeMenu();importFromFile('native')">
+        <span>💾 导入本工具导出文件</span>
+        <span class="sub">.json 格式，含接口+环境</span>
+      </div>
+    </div>
+  `;
+  document.getElementById('menuContainer').innerHTML = menu;
+}
+
+function showExportMenu(event) {
+  event.stopPropagation();
+  const menu = `
+    <div class="format-menu" style="top:${event.clientY}px;left:${event.clientX - 200}px;" onclick="event.stopPropagation()">
+      <div class="format-menu-item" onclick="closeMenu();exportToFile('postman')">
+        <span>📦 导出为 Postman Collection (v2.1)</span>
+        <span class="sub">可导入 Postman / ApiPost</span>
+      </div>
+      <div class="format-menu-item" onclick="closeMenu();exportToFile('native')">
+        <span>💾 导出为本工具格式</span>
+        <span class="sub">含接口+环境，完整保留</span>
+      </div>
+    </div>
+  `;
+  document.getElementById('menuContainer').innerHTML = menu;
+}
+
+function closeMenu() {
+  document.getElementById('menuContainer').innerHTML = '';
+}
+
+document.addEventListener('click', closeMenu);
+
+/* ---------- 导出逻辑 ---------- */
+function exportToFile(format) {
+  if (format === 'postman') {
+    exportPostmanCollection();
+  } else {
+    exportNative();
+  }
+}
+
+function exportPostmanCollection() {
+  // Postman Collection v2.1 格式
+  const collection = {
+    info: {
+      _postman_id: uid(),
+      name: 'ApiTester Export ' + new Date().toISOString().slice(0, 10),
+      schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+      _exporter_id: 'api-tester-html',
+    },
+    item: state.apis.map(api => convertApiToPostmanItem(api)),
+    variable: [],
+  };
+
+  // 把当前环境变量写入 collection variable
+  const env = getActiveEnv();
+  if (env) {
+    if (env.baseUrl) collection.variable.push({ key: 'baseUrl', value: env.baseUrl });
+    env.vars.filter(v => v.enabled && v.key).forEach(v => {
+      collection.variable.push({ key: v.key, value: v.value });
+    });
+  }
+
+  const blob = new Blob([JSON.stringify(collection, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'postman-collection-' + Date.now() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`已导出 ${state.apis.length} 个接口 (Postman v2.1 格式)`);
+}
+
+function convertApiToPostmanItem(api) {
+  const r = api.request;
+  let urlRaw = r.url || '';
+  // Postman url 对象
+  let urlObj;
+  try {
+    const u = new URL(replaceVars(urlRaw));
+    urlObj = {
+      raw: urlRaw,
+      protocol: u.protocol.replace(':', ''),
+      host: u.hostname.split('.'),
+      port: u.port || '',
+      path: u.pathname.split('/').filter(Boolean),
+      query: r.params.filter(p => p.enabled && p.key).map(p => ({ key: p.key, value: p.value, disabled: !p.enabled })),
+    };
+  } catch(e) {
+    urlObj = { raw: urlRaw };
+  }
+
+  const item = {
+    name: api.name,
+    request: {
+      method: r.method,
+      header: r.headers.filter(h => h.enabled && h.key).map(h => ({ key: h.key, value: h.value, type: 'text' })),
+      url: urlObj,
+    },
+    response: [],
+  };
+
+  // Body
+  if (r.bodyType === 'json' || r.bodyType === 'raw') {
+    item.request.body = {
+      mode: 'raw',
+      raw: r.bodyContent || '',
+      options: r.bodyType === 'json' ? { raw: { language: 'json' } } : undefined,
+    };
+  } else if (r.bodyType === 'x-www-form-urlencoded') {
+    item.request.body = {
+      mode: 'urlencoded',
+      urlencoded: r.bodyUrlEncoded.filter(p => p.enabled && p.key).map(p => ({ key: p.key, value: p.value, type: 'text' })),
+    };
+  } else if (r.bodyType === 'form-data') {
+    item.request.body = {
+      mode: 'formdata',
+      formdata: r.bodyFormData.filter(p => p.enabled && p.key).map(p => ({ key: p.key, value: p.value, type: 'text' })),
+    };
+  } else if (r.bodyType === 'binary') {
+    item.request.body = { mode: 'file', file: {} };
+  }
+
+  // Auth
+  if (r.auth && r.auth.type !== 'none') {
+    if (r.auth.type === 'bearer') {
+      item.request.auth = { type: 'bearer', bearer: [{ key: 'token', value: r.auth.token, type: 'string' }] };
+    } else if (r.auth.type === 'basic') {
+      item.request.auth = {
+        type: 'basic',
+        basic: [
+          { key: 'username', value: r.auth.user, type: 'string' },
+          { key: 'password', value: r.auth.pwd, type: 'string' },
+        ],
+      };
+    }
+  }
+
+  return item;
+}
+
+function exportNative() {
+  const data = {
+    format: 'api-tester-native',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    apis: state.apis,
+    envs: state.envs,
+    currentEnv: state.currentEnv,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'api-tester-export-' + Date.now() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`已导出 ${state.apis.length} 个接口 + ${Object.keys(state.envs).length} 个环境`);
+}
+
+/* ---------- 导入逻辑 ---------- */
+function importFromFile(format) {
+  const input = document.getElementById('fileInput');
+  input.dataset.format = format;
+  input.click();
+}
+
+function handleFileImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const format = e.target.dataset.format || 'auto';
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (format === 'postman' || (format === 'auto' && data.info && data.info.schema && data.info.schema.includes('postman'))) {
+        importPostmanCollection(data);
+      } else if (data.format === 'api-tester-native') {
+        importNative(data);
+      } else if (data.info && data.info.schema) {
+        importPostmanCollection(data);
+      } else {
+        toast('无法识别的文件格式');
+      }
+    } catch (err) {
+      toast('导入失败：' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function importPostmanCollection(data) {
+  let added = 0;
+  const items = data.item || [];
+  items.forEach(item => {
+    // 支持 folder 嵌套
+    if (item.item && Array.isArray(item.item)) {
+      item.item.forEach(sub => {
+        if (sub.request) {
+          state.apis.unshift(convertPostmanItemToApi(sub, item.name));
+          added++;
+        }
+      });
+    } else if (item.request) {
+      state.apis.unshift(convertPostmanItemToApi(item));
+      added++;
+    }
+  });
+
+  // 导入 collection 变量到当前环境
+  if (data.variable && data.variable.length) {
+    let env = getActiveEnv();
+    if (!env) {
+      const name = 'imported_' + Date.now();
+      state.envs[name] = createEmptyEnv(name);
+      state.currentEnv = name;
+      env = state.envs[name];
+    }
+    data.variable.forEach(v => {
+      if (v.key === 'baseUrl' || v.key === 'base_url') {
+        if (!env.baseUrl) env.baseUrl = v.value;
+      } else {
+        if (!env.vars.find(x => x.key === v.key)) {
+          env.vars.push({ key: v.key, value: v.value, enabled: true });
+        }
+      }
+    });
+  }
+
+  saveAll();
+  renderApiList();
+  renderEnvSelector();
+  toast(`已导入 ${added} 个接口 (Postman 格式)`);
+}
+
+function convertPostmanItemToApi(item, folderName) {
+  const req = item.request || {};
+  const r = createEmptyRequest();
+  r.method = (req.method || 'GET').toUpperCase();
+
+  // URL
+  if (typeof req.url === 'string') {
+    r.url = req.url;
+  } else if (req.url && typeof req.url === 'object') {
+    r.url = req.url.raw || '';
+    // query params
+    if (req.url.query) {
+      r.params = req.url.query.map(q => ({ key: q.key, value: q.value || '', enabled: !q.disabled }));
+    }
+  }
+
+  // Headers
+  if (req.header) {
+    r.headers = req.header.map(h => ({ key: h.key, value: h.value, enabled: true }));
+  }
+
+  // Body
+  if (req.body) {
+    const mode = req.body.mode;
+    if (mode === 'raw') {
+      r.bodyType = (req.body.options && req.body.options.raw && req.body.options.raw.language === 'json') ? 'json' : 'raw';
+      r.bodyContent = req.body.raw || '';
+    } else if (mode === 'urlencoded') {
+      r.bodyType = 'x-www-form-urlencoded';
+      r.bodyUrlEncoded = (req.body.urlencoded || []).map(p => ({ key: p.key, value: p.value, enabled: !p.disabled }));
+    } else if (mode === 'formdata') {
+      r.bodyType = 'form-data';
+      r.bodyFormData = (req.body.formdata || []).map(p => ({ key: p.key, value: p.value, enabled: !p.disabled, isFile: p.type === 'file' }));
+    } else if (mode === 'file') {
+      r.bodyType = 'binary';
+    }
+  }
+
+  // Auth
+  if (req.auth) {
+    if (req.auth.type === 'bearer' && req.auth.bearer) {
+      const t = req.auth.bearer.find(x => x.key === 'token');
+      r.auth = { type: 'bearer', token: t ? t.value : '', user: '', pwd: '' };
+    } else if (req.auth.type === 'basic' && req.auth.basic) {
+      const u = req.auth.basic.find(x => x.key === 'username');
+      const p = req.auth.basic.find(x => x.key === 'password');
+      r.auth = { type: 'basic', token: '', user: u ? u.value : '', pwd: p ? p.value : '' };
+    }
+  }
+
+  const api = createEmptyApi();
+  api.name = (folderName ? folderName + '/' : '') + (item.name || '未命名');
+  api.method = r.method;
+  api.url = r.url;
+  api.request = r;
+  return api;
+}
+
+function importNative(data) {
+  let added = 0;
+  if (Array.isArray(data.apis)) {
+    data.apis.forEach(a => {
+      a.id = uid();
+      a.updatedAt = Date.now();
+      state.apis.unshift(a);
+      added++;
+    });
+  }
+  if (data.envs) {
+    Object.keys(data.envs).forEach(name => {
+      // 避免覆盖同名
+      let n = name, i = 1;
+      while (state.envs[n]) { n = name + '_' + i; i++; }
+      state.envs[n] = data.envs[name];
+      state.envs[n].name = state.envs[n].name || n;
+    });
+  }
+  saveAll();
+  renderApiList();
+  renderEnvSelector();
+  toast(`已导入 ${added} 个接口 + ${data.envs ? Object.keys(data.envs).length : 0} 个环境`);
+}
+
+/* ---------- 历史 ---------- */
+function showHistoryModal() {
+  if (state.history.length === 0) {
+    showModal('📜 请求历史', '<div class="empty-tip"><div class="icon">📭</div><div class="title">暂无历史记录</div></div>', '<button class="btn btn-primary" onclick="closeModal()">关闭</button>');
+    return;
+  }
+  const body = `
+    <table class="kv-table">
+      <thead><tr><th>方法</th><th>URL</th><th>环境</th><th>状态</th><th>耗时</th><th>大小</th><th>时间</th><th></th></tr></thead>
+      <tbody>
+        ${state.history.map(h => {
+          const time = new Date(h.time).toLocaleString('zh-CN');
+          let scls = 'status-0';
+          if (h.status >= 200 && h.status < 300) scls = 'status-2xx';
+          else if (h.status >= 400) scls = 'status-4xx';
+          return `<tr>
+            <td><span class="method method-${h.method}">${h.method}</span></td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(h.url)}</td>
+            <td style="font-size:11px;color:#409eff;">${escapeHtml(h.env || '-')}</td>
+            <td><span class="status ${scls}" style="padding:2px 6px;border-radius:3px;color:#fff;font-size:11px;">${h.status}</span></td>
+            <td>${formatTime(h.duration)}</td>
+            <td>${formatSize(h.size)}</td>
+            <td style="font-size:11px;color:#909399;">${time}</td>
+            <td><button class="icon-btn" onclick="loadFromHistory('${h.id}')">↺</button> <button class="icon-btn" onclick="deleteHistory('${h.id}')">×</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+  const footer = `<button class="btn btn-danger" onclick="clearHistory()">清空历史</button> <button class="btn btn-primary" onclick="closeModal()">关闭</button>`;
+  showModal('📜 请求历史（最近 50 条）', body, footer);
+}
+
+function loadFromHistory(id) {
+  const h = state.history.find(x => x.id === id);
+  if (!h) return;
+  const api = state.apis.find(a => a.url === h.url && a.method === h.method);
+  if (api) {
+    selectApi(api.id);
+  } else {
+    currentRequest.method = h.method;
+    currentRequest.url = h.url;
+    renderUrlBar();
+  }
+  closeModal();
+  toast('已加载到编辑区');
+}
+
+function deleteHistory(id) {
+  state.history = state.history.filter(h => h.id !== id);
+  saveAll();
+  showHistoryModal();
+}
+
+function clearHistory() {
+  if (!confirm('清空所有历史？')) return;
+  state.history = [];
+  saveAll();
+  showHistoryModal();
+}
+
+/* ---------- Modal ---------- */
+function showModal(title, body, footer) {
+  document.getElementById('modalContainer').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="modal-header"><span>${title}</span><button class="icon-btn" onclick="closeModal()">×</button></div>
+        <div class="modal-body">${body}</div>
+        <div class="modal-footer">${footer || ''}</div>
+      </div>
+    </div>
+  `;
+}
+
+function closeModal() {
+  document.getElementById('modalContainer').innerHTML = '';
+}
+
+/* ========================================================================
+ *  代理模式 - 内嵌 Node.js 代理脚本
+ * ======================================================================== */
+const PROXY_SCRIPT = `/**
+ * API Tester 代理服务器
+ * 用途：绕过浏览器 CORS 限制，获取完整响应头
+ * 启动：node proxy.js
+ * 端口：7890（可在下方修改）
+ */
+const http = require('http');
+const https = require('https');
+
+const PORT = 7890;
+
+const server = http.createServer((req, res) => {
+  // CORS 预检
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,PATCH,HEAD,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', '*');
+  res.setHeader('Access-Control-Expose-Headers', '*');
+
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+
+  // 解析目标 URL
+  const fullUrl = new URL(req.url, 'http://localhost:' + PORT);
+  const targetUrl = fullUrl.searchParams.get('url');
+  if (!targetUrl) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Missing url param. Usage: /proxy?url=<target>' }));
+    return;
+  }
+
+  let target;
+  try { target = new URL(targetUrl); }
+  catch (e) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Invalid url: ' + e.message }));
+    return;
+  }
+
+  const lib = target.protocol === 'https:' ? https : http;
+
+  // 转发请求头（去掉浏览器特有的）
+  const fwdHeaders = { ...req.headers };
+  delete fwdHeaders.host;
+  delete fwdHeaders.referer;
+  delete fwdHeaders.origin;
+  delete fwdHeaders['sec-fetch-mode'];
+  delete fwdHeaders['sec-fetch-site'];
+  delete fwdHeaders['sec-fetch-dest'];
+
+  // 收集请求体
+  const chunks = [];
+  req.on('data', c => chunks.push(c));
+  req.on('end', () => {
+    const opts = {
+      method: req.method,
+      hostname: target.hostname,
+      port: target.port || (target.protocol === 'https:' ? 443 : 80),
+      path: target.pathname + target.search,
+      headers: fwdHeaders,
+    };
+
+    const proxyReq = lib.request(opts, proxyRes => {
+      // 转发所有响应头
+      const respHeaders = { ...proxyRes.headers };
+      Object.entries(respHeaders).forEach(([k, v]) => {
+        try { res.setHeader(k, v); } catch (e) { /* 跳过非法 header */ }
+      });
+      res.writeHead(proxyRes.statusCode || 502);
+      proxyRes.pipe(res);
+    });
+
+    proxyReq.on('error', e => {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Proxy error: ' + e.message }));
+    });
+
+    if (chunks.length > 0) proxyReq.write(Buffer.concat(chunks));
+    proxyReq.end();
+  });
+});
+
+server.listen(PORT, () => {
+  console.log('========================================');
+  console.log('  API Tester 代理服务器已启动');
+  console.log('  地址: http://localhost:' + PORT);
+  console.log('  在 HTML 工具中开启「代理模式」开关');
+  console.log('  按 Ctrl+C 停止');
+  console.log('========================================');
+});
+`;
+
+const PROXY_PS1_SCRIPT = `# API Tester 代理服务器 (PowerShell)
+# 用途：绕过浏览器 CORS 限制，获取完整响应头
+# 启动：双击「运行代理.bat」或右键此文件 -> 使用 PowerShell 运行
+# 端口：7890（可在下方修改）
+param([int]$Port = 7890)
+
+$listener = New-Object System.Net.HttpListener
+$listener.Prefixes.Add("http://localhost:$Port/")
+$listener.Start()
+
+Write-Host ""
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "  API Tester 代理服务器已启动" -ForegroundColor Green
+Write-Host "  地址: http://localhost:$Port" -ForegroundColor White
+Write-Host "  在 HTML 工具中开启代理模式开关" -ForegroundColor Yellow
+Write-Host "  按 Ctrl+C 停止" -ForegroundColor Gray
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host ""
+
+$skipHeaders = @('Host','Referer','Origin','Connection','Content-Length','Sec-Fetch-Mode','Sec-Fetch-Site','Sec-Fetch-Dest')
+
+while ($listener.IsListening) {
+    try { $ctx = $listener.GetContext() } catch { break }
+    $req = $ctx.Request
+    $resp = $ctx.Response
+
+    $resp.Headers.Set("Access-Control-Allow-Origin", "*")
+    $resp.Headers.Set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,PATCH,HEAD,OPTIONS")
+    $resp.Headers.Set("Access-Control-Allow-Headers", "*")
+    $resp.Headers.Set("Access-Control-Expose-Headers", "*")
+
+    if ($req.HttpMethod -eq "OPTIONS") { $resp.StatusCode = 204; $resp.Close(); continue }
+
+    $targetUrl = $null
+    $qs = $req.Url.Query.TrimStart('?')
+    foreach ($pair in $qs -split '&') {
+        if ($pair -match '^url=(.+)$') { $targetUrl = [System.Uri]::UnescapeDataString($matches[1]); break }
+    }
+    if (-not $targetUrl) { $resp.StatusCode = 400; $resp.Close(); continue }
+
+    try { $target = [System.Uri]$targetUrl } catch { $resp.StatusCode = 400; $resp.Close(); continue }
+
+    $bodyBytes = $null
+    if ($req.HasEntityBody) {
+        $ms = New-Object System.IO.MemoryStream
+        $req.InputStream.CopyTo($ms)
+        $bodyBytes = $ms.ToArray(); $ms.Close()
+    }
+
+    try {
+        $pr = [System.Net.HttpWebRequest]::Create($target)
+        $pr.Method = $req.HttpMethod
+        $pr.AllowAutoRedirect = $false
+        $pr.Timeout = 30000
+
+        foreach ($key in $req.Headers.AllKeys) {
+            if ($skipHeaders -contains $key) { continue }
+            try { $pr.Headers.Add($key, $req.Headers[$key]) } catch {}
+        }
+
+        if ($bodyBytes -and $bodyBytes.Length -gt 0) {
+            $pr.ContentLength = $bodyBytes.Length
+            $s = $pr.GetRequestStream(); $s.Write($bodyBytes, 0, $bodyBytes.Length); $s.Close()
+        }
+
+        $pres = $pr.GetResponse()
+        foreach ($key in $pres.Headers.AllKeys) {
+            if ($key -eq 'Content-Length') { continue }
+            try { $resp.Headers.Set($key, $pres.Headers[$key]) } catch {}
+        }
+        $resp.StatusCode = [int]$pres.StatusCode
+
+        $rs = $pres.GetResponseStream()
+        $buf = New-Object byte[] 8192
+        while (($rd = $rs.Read($buf, 0, $buf.Length)) -gt 0) { $resp.OutputStream.Write($buf, 0, $rd) }
+        $rs.Close(); $pres.Close()
+    } catch [System.Net.WebException] {
+        $wex = $PSItem.Exception
+        if ($wex.Response) {
+            $resp.StatusCode = [int]$wex.Response.StatusCode
+            foreach ($key in $wex.Response.Headers.AllKeys) {
+                try { $resp.Headers.Set($key, $wex.Response.Headers[$key]) } catch {}
+            }
+            $es = $wex.Response.GetResponseStream()
+            $sr = New-Object System.IO.StreamReader($es)
+            $et = $sr.ReadToEnd()
+            $eb = [System.Text.Encoding]::UTF8.GetBytes($et)
+            $resp.OutputStream.Write($eb, 0, $eb.Length); $sr.Close()
+        } else {
+            $eb = [System.Text.Encoding]::UTF8.GetBytes($wex.Message)
+            $resp.ContentType = "text/plain"
+            $resp.StatusCode = 502
+            $resp.OutputStream.Write($eb, 0, $eb.Length)
+        }
+    } catch {
+        $eb = [System.Text.Encoding]::UTF8.GetBytes("Proxy error")
+        $resp.ContentType = "text/plain"
+        $resp.StatusCode = 502
+        $resp.OutputStream.Write($eb, 0, $eb.Length)
+    }
+    $resp.Close()
+}
+$listener.Stop()
+Write-Host "代理服务器已停止" -ForegroundColor Yellow
+`;
+
+const PROXY_BAT_LAUNCHER = `@echo off
+title API Tester 代理服务器
+:: 双击运行即可，无需安装任何环境
+:: proxy.ps1 需与本文件在同一目录
+powershell -ExecutionPolicy Bypass -NoProfile -File "%~dp0proxy.ps1"
+if %ERRORLEVEL% NEQ 0 (
+    echo.
+    echo 启动失败，请检查 proxy.ps1 是否在同目录下
+    pause
+)
+`;
+
+/* Python 代理脚本 - 标准库 http.server + urllib，有 Python 环境即可运行 */
+const PROXY_PY_SCRIPT = `# API Tester Proxy Server (Python)
+# Requires: Python 3.x (no third-party packages needed)
+import http.server
+import urllib.request
+import urllib.parse
+import sys
+import socket
+
+PORT = 7890
+
+class ProxyHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self): self._proxy()
+    def do_POST(self): self._proxy()
+    def do_PUT(self): self._proxy()
+    def do_DELETE(self): self._proxy()
+    def do_PATCH(self): self._proxy()
+    def do_HEAD(self): self._proxy()
+    def do_OPTIONS(self): self._proxy()
+
+    def _cors(self):
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', '*')
+        self.send_header('Access-Control-Allow-Headers', '*')
+        self.send_header('Access-Control-Expose-Headers', '*')
+
+    def _proxy(self):
+        # CORS preflight
+        if self.command == 'OPTIONS':
+            self.send_response(200)
+            self._cors()
+            self.end_headers()
+            return
+
+        # Health check
+        if self.path == '/health':
+            self.send_response(200)
+            self._cors()
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(b'{\"status\":\"ok\"}')
+            return
+
+        # Parse proxy request
+        if not self.path.startswith('/proxy?url='):
+            self.send_response(404)
+            self.end_headers()
+            return
+
+        target = urllib.parse.unquote(self.path.split('/proxy?url=', 1)[1])
+
+        # Read request body
+        cl = int(self.headers.get('Content-Length', 0))
+        body = self.rfile.read(cl) if cl > 0 else None
+
+        # Forward headers (skip browser-added ones)
+        fwd = {}
+        skip = ['host', 'origin', 'referer', 'content-length',
+                'sec-fetch-mode', 'sec-fetch-site', 'sec-fetch-dest', 'sec-fetch-user']
+        for k, v in self.headers.items():
+            if k.lower() not in skip:
+                fwd[k] = v
+
+        try:
+            req = urllib.request.Request(target, data=body, method=self.command)
+            for k, v in fwd.items():
+                req.add_header(k, v)
+            resp = urllib.request.urlopen(req)
+            self.send_response(resp.status)
+            for k, v in resp.headers.items():
+                if k.lower() not in ['transfer-encoding', 'connection']:
+                    self.send_header(k, v)
+            self._cors()
+            self.end_headers()
+            self.wfile.write(resp.read())
+            print('  ' + self.command + ' ' + target + ' -> ' + str(resp.status))
+        except Exception as e:
+            self.send_response(502)
+            self._cors()
+            self.end_headers()
+            self.wfile.write(str(e).encode())
+            print('  ERROR: ' + str(e))
+
+    def log_message(self, *args):
+        pass
+
+# ThreadingHTTPServer: support concurrent requests (Python 3.7+)
+class ThreadingHTTPServer(http.server.ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+def try_bind(port):
+    """Try to bind, return server instance or None."""
+    try:
+        srv = ThreadingHTTPServer(('127.0.0.1', port), ProxyHandler)
+        return srv
+    except OSError as e:
+        return e
+
+# Try main port, then auto-increment up to 5 attempts
+server = None
+actual_port = PORT
+for offset in range(6):
+    p = PORT + offset
+    result = try_bind(p)
+    if isinstance(result, OSError):
+        err = result
+        if hasattr(err, 'winerror') and err.winerror == 10013:
+            print('  [!] Port ' + str(p) + ': WinError 10013 (reserved by Windows Hyper-V/WSL or in use)')
+        elif hasattr(err, 'winerror') and err.winerror == 10048:
+            print('  [!] Port ' + str(p) + ': already in use')
+        else:
+            print('  [!] Port ' + str(p) + ': ' + str(err))
+        continue
+    else:
+        server = result
+        actual_port = p
+        break
+
+if server is None:
+    print('')
+    print('=' * 50)
+    print('  ERROR: Cannot bind to any port from ' + str(PORT) + ' to ' + str(PORT + 5))
+    print('')
+    print('  Common causes:')
+    print('    1. Port reserved by Windows (Hyper-V/WSL)')
+    print('       Check: netsh interface ipv4 show excludedportrange protocol=tcp')
+    print('    2. Port already in use by another program')
+    print('       Check: netstat -ano | findstr ' + str(PORT))
+    print('    3. Firewall blocking')
+    print('')
+    print('  Solution: Change the port in the HTML tool proxy settings')
+    print('             (e.g. 8080, 8899, 9000, etc.)')
+    print('=' * 50)
+    sys.exit(1)
+
+if actual_port != PORT:
+    print('  [i] Using fallback port: ' + str(actual_port) + ' (original ' + str(PORT) + ' was unavailable)')
+    print('  [!] Please update the port in the HTML tool to ' + str(actual_port))
+
+print('API Tester Proxy Server started (Python)')
+print('  URL: http://localhost:' + str(actual_port))
+print('  Press Ctrl+C to stop')
+
+try:
+    server.serve_forever()
+except KeyboardInterrupt:
+    print('\\nProxy stopped.')
+    server.server_close()
+`;
+
+/* Base64 编码辅助：UTF-8 (Python) 和 UTF-16LE (PowerShell EncodedCommand) */
+function b64EncodeUTF8(text) {
+  return btoa(unescape(encodeURIComponent(text)));
+}
+function b64EncodeUTF16LE(text) {
+  const bytes = [];
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    bytes.push(code & 0xFF);
+    bytes.push((code >> 8) & 0xFF);
+  }
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+let proxyTab = 'ps';
+
+function showProxyModal() {
+  const isOn = state.proxyMode;
+  const body = `
+    <div style="margin-bottom:16px;">
+      <div style="background:#f0f9ff;border:1px solid #b3d8ff;border-radius:6px;padding:10px 12px;margin-bottom:12px;">
+        <b style="color:#409eff;">为什么需要代理？</b><br>
+        <span style="font-size:12px;color:#606266;line-height:1.6;">
+          浏览器 CORS 限制只暴露 7 个安全响应头，<code>Captcha-Key</code>、<code>Set-Cookie</code> 等无法读取。<br>
+          本地代理直接发起 HTTP 请求（不经浏览器沙箱），返回<b>所有响应头</b>。
+        </span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e4e7ed;margin-bottom:12px;">
+        <label style="font-size:13px;font-weight:600;">代理模式</label>
+        <label style="display:inline-flex;align-items:center;cursor:pointer;">
+          <input type="checkbox" id="proxyToggle" ${isOn ? 'checked' : ''} onchange="toggleProxyMode(this.checked)" style="width:16px;height:16px;cursor:pointer;">
+          <span style="margin-left:6px;font-size:12px;color:${isOn ? '#67c23a' : '#909399'};" id="proxyStatus">${isOn ? '✅ 已开启' : '未开启'}</span>
+        </label>
+        <label style="margin-left:20px;font-size:12px;color:#606266;">端口</label>
+        <input type="number" id="proxyPortInput" value="${state.proxyPort}" onchange="updateProxyPort(this.value)" style="width:70px;padding:3px 6px;border:1px solid #dcdfe6;border-radius:4px;font-size:12px;">
+      </div>
+
+      <div style="display:flex;gap:0;margin-bottom:0;">
+        <button id="proxyTabPs" onclick="switchProxyTab('ps')" style="flex:1;padding:8px 8px;border:1px solid #dcdfe6;border-bottom:none;border-radius:4px 4px 0 0;font-size:11px;cursor:pointer;font-weight:600;background:#ff7d00;color:#fff;">PowerShell (推荐)</button>
+        <button id="proxyTabPy" onclick="switchProxyTab('py')" style="flex:1;padding:8px 8px;border:1px solid #dcdfe6;border-bottom:none;border-radius:0 0 0 0;font-size:11px;cursor:pointer;background:#f5f7fa;color:#606266;">Python</button>
+        <button id="proxyTabCmd" onclick="switchProxyTab('cmd')" style="flex:1;padding:8px 8px;border:1px solid #dcdfe6;border-bottom:none;border-radius:0 0 0 0;font-size:11px;cursor:pointer;background:#f5f7fa;color:#606266;">CMD (.bat)</button>
+        <button id="proxyTabNode" onclick="switchProxyTab('node')" style="flex:1;padding:8px 8px;border:1px solid #dcdfe6;border-bottom:none;border-radius:0 4px 0 0;font-size:11px;cursor:pointer;background:#f5f7fa;color:#606266;">Node.js</button>
+      </div>
+
+      <div id="proxyPsPanel" style="border:1px solid #dcdfe6;border-top:none;border-radius:0 0 4px 4px;padding:14px;">
+        <div style="background:#f0f9eb;border:1px solid #c2e7b0;border-radius:4px;padding:8px 10px;margin-bottom:12px;">
+          <span style="font-size:12px;color:#67c23a;font-weight:600;">Windows 自带 PowerShell，无需安装任何环境</span>
+        </div>
+
+        <div style="background:#fdf6ec;border:1px solid #f3d19e;border-radius:4px;padding:8px 10px;margin-bottom:12px;">
+          <span style="font-size:12px;color:#e6a23c;line-height:1.6;">
+            💡 <b>免下载方案</b>：复制下方一键启动命令到 PowerShell 粘贴执行，脚本会直接在当前进程内运行。<br>
+            <span style="color:#909399;">（避免了从浏览器下载 .bat / .ps1 文件被 Windows 安全中心拦截的问题）</span>
+          </span>
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 1：复制一键启动命令</div>
+        <div style="display:flex;gap:8px;margin-bottom:4px;">
+          <button onclick="copyProxyCommand()" style="padding:8px 20px;background:#ff7d00;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:600;">📋 复制一键启动命令</button>
+        </div>
+        <div id="copyProxyHint" style="font-size:11px;color:#67c23a;margin-bottom:12px;display:none;">✅ 已复制到剪贴板，请继续步骤 2</div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 2：打开 PowerShell 终端</div>
+        <div style="background:#2d2d2d;color:#cccccc;padding:8px 10px;border-radius:4px;font-family:Consolas,Monaco,monospace;font-size:12px;margin-bottom:12px;">
+          按 <span style="color:#4ec9b0;">Win + R</span>，输入 <span style="color:#4ec9b0;">powershell</span>，回车
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 3：在 PowerShell 窗口中粘贴并回车</div>
+        <div style="font-size:11px;color:#606266;margin-bottom:12px;line-height:1.6;">
+          按 <b>Ctrl + V</b> 粘贴，回车执行。看到 <span style="color:#67c23a;font-weight:600;">「API Tester 代理服务器已启动」</span>即成功。<br>
+          <span style="color:#e6a23c;">⚠️ 保持该 PowerShell 窗口一直开着，关闭后代理会停止。</span>
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 4：回到本页面，开启上方代理模式开关</div>
+        <div style="font-size:11px;color:#909399;margin-bottom:12px;">开启后所有请求自动走 <code>http://localhost:${state.proxyPort}/proxy?url=xxx</code>，响应头全部可读。</div>
+
+        <details style="margin-top:8px;">
+          <summary style="cursor:pointer;font-size:12px;color:#606266;">如果复制命令失败（剪贴板权限），可改用下载方式</summary>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="downloadProxyPs1()" style="padding:5px 12px;background:#909399;color:#fff;border:none;border-radius:4px;font-size:11px;cursor:pointer;">下载 proxy.ps1</button>
+            <button onclick="downloadProxyBat()" style="padding:5px 12px;background:#909399;color:#fff;border:none;border-radius:4px;font-size:11px;cursor:pointer;">下载 运行代理.bat</button>
+          </div>
+          <div style="font-size:11px;color:#909399;margin-top:6px;line-height:1.5;">
+            下载后<b>右键文件 → 属性 → 勾选「解除锁定」→ 应用</b>，再双击 .bat 启动。
+          </div>
+        </details>
+      </div>
+
+      <div id="proxyPyPanel" style="display:none;border:1px solid #dcdfe6;border-top:none;border-radius:0 0 4px 4px;padding:14px;">
+        <div style="background:#f0f9eb;border:1px solid #c2e7b0;border-radius:4px;padding:8px 10px;margin-bottom:12px;">
+          <span style="font-size:12px;color:#67c23a;font-weight:600;">需要已安装 Python 3.x（仅用标准库，无需 pip install）</span>
+        </div>
+
+        <div style="background:#fdf6ec;border:1px solid #f3d19e;border-radius:4px;padding:8px 10px;margin-bottom:12px;">
+          <span style="font-size:12px;color:#e6a23c;line-height:1.6;">
+            💡 <b>免下载方案</b>：复制下方一键启动命令到终端（cmd 或 PowerShell 均可）粘贴回车，自动创建临时脚本并运行。
+          </span>
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 1：复制一键启动命令</div>
+        <div style="display:flex;gap:8px;margin-bottom:4px;">
+          <button onclick="copyPythonProxyCommand()" style="padding:8px 20px;background:#3776ab;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:600;">📋 复制一键启动命令</button>
+        </div>
+        <div id="copyPyProxyHint" style="font-size:11px;color:#67c23a;margin-bottom:12px;display:none;">✅ 已复制到剪贴板，请继续步骤 2</div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 2：打开终端（cmd 或 PowerShell）</div>
+        <div style="background:#2d2d2d;color:#cccccc;padding:8px 10px;border-radius:4px;font-family:Consolas,Monaco,monospace;font-size:12px;margin-bottom:12px;">
+          按 <span style="color:#4ec9b0;">Win + R</span>，输入 <span style="color:#4ec9b0;">cmd</span>，回车
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 3：在终端中粘贴并回车</div>
+        <div style="font-size:11px;color:#606266;margin-bottom:12px;line-height:1.6;">
+          按 <b>Ctrl + V</b> 粘贴，回车执行。看到 <span style="color:#67c23a;font-weight:600;">「Proxy Server started」</span>即成功。<br>
+          <span style="color:#e6a23c;">⚠️ 保持该终端窗口一直开着，关闭后代理会停止。</span>
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 4：回到本页面，开启上方代理模式开关</div>
+        <div style="font-size:11px;color:#909399;margin-bottom:12px;">开启后所有请求自动走 <code>http://localhost:${state.proxyPort}/proxy?url=xxx</code>，响应头全部可读。</div>
+
+        <details style="margin-top:8px;">
+          <summary style="cursor:pointer;font-size:12px;color:#606266;">如果复制命令失败，可改用下载方式</summary>
+          <div style="margin-top:8px;">
+            <button onclick="downloadProxyPy()" style="padding:5px 12px;background:#3776ab;color:#fff;border:none;border-radius:4px;font-size:11px;cursor:pointer;">下载 proxy.py</button>
+            <div style="font-size:11px;color:#909399;margin-top:4px;">下载后执行 <code>python proxy.py</code></div>
+          </div>
+        </details>
+      </div>
+
+      <div id="proxyCmdPanel" style="display:none;border:1px solid #dcdfe6;border-top:none;border-radius:0 0 4px 4px;padding:14px;">
+        <div style="background:#f0f9eb;border:1px solid #c2e7b0;border-radius:4px;padding:8px 10px;margin-bottom:12px;">
+          <span style="font-size:12px;color:#67c23a;font-weight:600;">Windows 自带 cmd，零安装 · 双击 .bat 即可启动</span>
+        </div>
+
+        <div style="background:#fdf6ec;border:1px solid #f3d19e;border-radius:4px;padding:8px 10px;margin-bottom:12px;">
+          <span style="font-size:12px;color:#e6a23c;line-height:1.6;">
+            💡 <b>免下载方案</b>：复制下方 .bat 文件内容到记事本，另存为 <code>proxy.bat</code>，双击运行。<br>
+            <span style="color:#909399;">（自己创建的文件不会被 Windows 安全中心拦截）</span>
+          </span>
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 1：复制 .bat 文件内容</div>
+        <div style="display:flex;gap:8px;margin-bottom:4px;">
+          <button onclick="copyCmdProxyContent()" style="padding:8px 20px;background:#3776ab;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:600;">📋 复制 .bat 文件内容</button>
+        </div>
+        <div id="copyCmdProxyHint" style="font-size:11px;color:#67c23a;margin-bottom:12px;display:none;">✅ 已复制！请继续步骤 2</div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 2：打开记事本，粘贴内容</div>
+        <div style="background:#2d2d2d;color:#cccccc;padding:8px 10px;border-radius:4px;font-family:Consolas,Monaco,monospace;font-size:12px;margin-bottom:12px;">
+          按 <span style="color:#4ec9b0;">Win + R</span>，输入 <span style="color:#4ec9b0;">notepad</span>，回车 → <b>Ctrl + V</b> 粘贴
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 3：另存为 proxy.bat</div>
+        <div style="font-size:11px;color:#606266;margin-bottom:12px;line-height:1.6;">
+          文件 → 另存为 → 文件名填 <code>proxy.bat</code> → 保存类型选「所有文件」→ 编码选 <b>ANSI</b> → 保存
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 4：双击 proxy.bat 启动</div>
+        <div style="font-size:11px;color:#606266;margin-bottom:12px;line-height:1.6;">
+          看到 <span style="color:#67c23a;font-weight:600;">「代理服务器已启动」</span>即成功。<br>
+          <span style="color:#e6a23c;">⚠️ 保持该 cmd 窗口一直开着，关闭后代理会停止。</span>
+        </div>
+
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 5：回到本页面，开启上方代理模式开关</div>
+        <div style="font-size:11px;color:#909399;">开启后所有请求自动走 <code>http://localhost:${state.proxyPort}/proxy?url=xxx</code>，响应头全部可读。</div>
+      </div>
+
+      <div id="proxyNodePanel" style="display:none;border:1px solid #dcdfe6;border-top:none;border-radius:0 0 4px 4px;padding:14px;">
+        <div style="background:#fdf6ec;border:1px solid #f3d19e;border-radius:4px;padding:8px 10px;margin-bottom:12px;">
+          <span style="font-size:12px;color:#e6a23c;font-weight:600;">需要已安装 Node.js 运行环境</span>
+        </div>
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 1：下载代理脚本</div>
+        <button onclick="downloadProxyScript()" style="padding:6px 16px;background:#ff7d00;color:#fff;border:none;border-radius:4px;font-size:12px;cursor:pointer;margin-bottom:12px;">下载 proxy.js</button>
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 2：启动代理</div>
+        <div style="background:#2d2d2d;color:#cccccc;padding:10px 12px;border-radius:4px;font-family:Consolas,Monaco,monospace;font-size:12px;margin-bottom:4px;">
+          <span style="color:#569cd6;">$</span> node proxy.js
+        </div>
+        <div style="font-size:11px;color:#909399;margin-bottom:12px;">看到「代理服务器已启动」即成功，保持终端窗口打开。</div>
+        <div style="margin-bottom:8px;font-size:13px;font-weight:600;">步骤 3：回到本页面，开启上方代理模式开关</div>
+        <div style="font-size:11px;color:#909399;">开启后所有请求自动走 <code>http://localhost:${state.proxyPort}/proxy?url=xxx</code>，响应头全部可读。</div>
+      </div>
+
+      <details style="margin-top:12px;">
+        <summary style="cursor:pointer;font-size:12px;color:#606266;">查看 PowerShell 代理脚本代码</summary>
+        <pre style="margin-top:8px;background:#f5f7fa;padding:10px;border-radius:4px;font-size:11px;max-height:300px;overflow:auto;white-space:pre-wrap;">${escapeHtml(PROXY_PS1_SCRIPT)}</pre>
+      </details>
+      <details style="margin-top:4px;">
+        <summary style="cursor:pointer;font-size:12px;color:#606266;">查看 Python 代理脚本代码</summary>
+        <pre style="margin-top:8px;background:#f5f7fa;padding:10px;border-radius:4px;font-size:11px;max-height:300px;overflow:auto;white-space:pre-wrap;">${escapeHtml(PROXY_PY_SCRIPT)}</pre>
+      </details>
+      <details style="margin-top:4px;">
+        <summary style="cursor:pointer;font-size:12px;color:#606266;">查看 Node.js 代理脚本代码</summary>
+        <pre style="margin-top:8px;background:#f5f7fa;padding:10px;border-radius:4px;font-size:11px;max-height:300px;overflow:auto;white-space:pre-wrap;">${escapeHtml(PROXY_SCRIPT)}</pre>
+      </details>
+    </div>
+  `;
+
+  const footer = `<button onclick="closeModal()" style="padding:6px 16px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;cursor:pointer;font-size:12px;">关闭</button>`;
+  showModal('🔀 代理模式', body, footer);
+}
+
+function switchProxyTab(tab) {
+  proxyTab = tab;
+  const tabs = [
+    { id: 'ps', btn: 'proxyTabPs', panel: 'proxyPsPanel' },
+    { id: 'py', btn: 'proxyTabPy', panel: 'proxyPyPanel' },
+    { id: 'cmd', btn: 'proxyTabCmd', panel: 'proxyCmdPanel' },
+    { id: 'node', btn: 'proxyTabNode', panel: 'proxyNodePanel' },
+  ];
+  tabs.forEach(t => {
+    const btn = document.getElementById(t.btn);
+    const panel = document.getElementById(t.panel);
+    if (!btn || !panel) return;
+    if (tab === t.id) {
+      btn.style.background = '#ff7d00'; btn.style.color = '#fff'; btn.style.fontWeight = '600';
+      panel.style.display = 'block';
+    } else {
+      btn.style.background = '#f5f7fa'; btn.style.color = '#606266'; btn.style.fontWeight = 'normal';
+      panel.style.display = 'none';
+    }
+  });
+}
+
+function toggleProxyMode(on) {
+  state.proxyMode = on;
+  saveAll();
+  const status = document.getElementById('proxyStatus');
+  if (status) {
+    status.textContent = on ? '✅ 已开启' : '未开启';
+    status.style.color = on ? '#67c23a' : '#909399';
+  }
+  // 更新按钮样式
+  const btn = document.getElementById('proxyBtn');
+  if (btn) {
+    if (on) {
+      btn.style.background = '#ff7d00';
+      btn.style.color = '#fff';
+      btn.style.borderColor = '#ff7d00';
+      btn.textContent = '🔀 代理: ON';
+    } else {
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.borderColor = '';
+      btn.textContent = '🔀 代理模式';
+    }
+  }
+  toast(on ? '代理模式已开启，请求将通过本地代理转发' : '代理模式已关闭');
+}
+
+function updateProxyPort(port) {
+  state.proxyPort = parseInt(port) || 7890;
+  saveAll();
+  toast('代理端口已更新为 ' + state.proxyPort);
+}
+
+function downloadProxyScript() {
+  const blob = new Blob([PROXY_SCRIPT], { type: 'application/javascript' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'proxy.js';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('proxy.js 已下载，请放到任意目录运行');
+}
+
+function downloadProxyPs1() {
+  const blob = new Blob([PROXY_PS1_SCRIPT], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'proxy.ps1';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('proxy.ps1 已下载');
+}
+
+function downloadProxyBat() {
+  const blob = new Blob([PROXY_BAT_LAUNCHER], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '\u8fd0\u884c\u4ee3\u7406.bat';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('运行代理.bat 已下载，请与 proxy.ps1 放在同一目录');
+}
+
+/**
+ * 复制 PowerShell 一键启动命令到剪贴板
+ * 关键设计：把代理脚本嵌入 here-string 中，整段命令粘贴到 PowerShell 即可启动
+ * 完全避免下载 .bat/.ps1 文件，规避 Windows 安全中心拦截
+ */
+function copyProxyCommand() {
+  // 端口可配置（让用户能从 state.proxyPort 同步）
+  const port = state.proxyPort || 7890;
+  // 替换脚本中的默认端口为当前端口
+  const script = PROXY_PS1_SCRIPT.replace(/7890/g, port);
+
+  // PowerShell here-string 嵌入完整脚本
+  // 结束符 '@ 必须独占一行，行首无空格
+  const cmd =
+`$ps = @'
+${script}
+'@
+& ([scriptblock]::Create($ps))
+`;
+
+  const onSuccess = () => {
+    const hint = document.getElementById('copyProxyHint');
+    if (hint) hint.style.display = 'block';
+    toast('✅ 一键启动命令已复制！\n打开 PowerShell 粘贴回车即可');
+  };
+
+  const onFail = () => {
+    // 剪贴板被拒绝时弹窗显示，让用户手动复制
+    showModal('📋 一键启动命令（手动复制）', `
+      <div style="font-size:12px;color:#606266;margin-bottom:8px;line-height:1.6;">
+        浏览器拒绝了剪贴板写入，请手动复制下方整段命令到 PowerShell 终端粘贴执行：<br>
+        <span style="color:#909399;">（按 <b>Ctrl+A</b> 全选、<b>Ctrl+C</b> 复制）</span>
+      </div>
+      <textarea readonly id="psCmdTextarea" style="width:100%;height:380px;font-family:Consolas,Monaco,monospace;font-size:10px;padding:10px;border:1px solid #dcdfe6;border-radius:4px;line-height:1.4;background:#fafafa;">${escapeHtml(cmd)}</textarea>
+      <div style="font-size:11px;color:#e6a23c;margin-top:8px;line-height:1.5;">
+        ⚠️ 保持该 PowerShell 窗口一直开着，关闭后代理会停止。
+      </div>
+    `, `<button onclick="document.getElementById('psCmdTextarea').select();document.execCommand('copy');toast('已复制');" style="padding:6px 16px;background:#ff7d00;color:#fff;border:none;border-radius:4px;font-size:12px;cursor:pointer;">全选并复制</button>
+        <button onclick="closeModal()" style="padding:6px 16px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;cursor:pointer;font-size:12px;margin-left:8px;">关闭</button>`);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cmd).then(onSuccess).catch(() => {
+      // 兜底：尝试旧 API
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = cmd;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        onSuccess();
+      } catch (e) {
+        onFail();
+      }
+    });
+  } else {
+    onFail();
+  }
+}
+
+/**
+ * Python 代理：复制一键启动命令
+ * 原理：python -c "import base64;exec(base64.b64decode('...').decode())"
+ * 脚本 base64 编码后嵌入命令，粘贴到终端即可执行
+ */
+function copyPythonProxyCommand() {
+  const port = state.proxyPort || 7890;
+  const script = PROXY_PY_SCRIPT.replace(/PORT = 7890/g, 'PORT = ' + port);
+  const b64 = b64EncodeUTF8(script);
+  const cmd = 'python -c "import base64;exec(base64.b64decode(\'' + b64 + '\').decode())"';
+
+  const onSuccess = () => {
+    const hint = document.getElementById('copyPyProxyHint');
+    if (hint) hint.style.display = 'block';
+    toast('✅ Python 一键启动命令已复制！');
+  };
+
+  const onFail = () => {
+    showModal('📋 Python 一键启动命令（手动复制）', `
+      <div style="font-size:12px;color:#606266;margin-bottom:8px;line-height:1.6;">
+        浏览器拒绝了剪贴板写入，请手动复制下方整段命令到终端粘贴执行：<br>
+        <span style="color:#909399;">（按 <b>Ctrl+A</b> 全选、<b>Ctrl+C</b> 复制）</span>
+      </div>
+      <textarea readonly id="pyCmdTextarea" style="width:100%;height:200px;font-family:Consolas,Monaco,monospace;font-size:10px;padding:10px;border:1px solid #dcdfe6;border-radius:4px;line-height:1.4;background:#fafafa;">${escapeHtml(cmd)}</textarea>
+    `, `<button onclick="document.getElementById('pyCmdTextarea').select();document.execCommand('copy');toast('已复制');" style="padding:6px 16px;background:#3776ab;color:#fff;border:none;border-radius:4px;font-size:12px;cursor:pointer;">全选并复制</button>
+        <button onclick="closeModal()" style="padding:6px 16px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;cursor:pointer;font-size:12px;margin-left:8px;">关闭</button>`);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cmd).then(onSuccess).catch(() => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = cmd; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        onSuccess();
+      } catch (e) { onFail(); }
+    });
+  } else { onFail(); }
+}
+
+function downloadProxyPy() {
+  const port = state.proxyPort || 7890;
+  const script = PROXY_PY_SCRIPT.replace(/PORT = 7890/g, 'PORT = ' + port);
+  const blob = new Blob([script], { type: 'text/x-python;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'proxy.py';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('proxy.py 已下载，执行 python proxy.py 启动');
+}
+
+/**
+ * CMD 代理：复制 .bat 文件内容
+ * 原理：.bat 内部用 powershell -EncodedCommand 运行代理脚本
+ * 用户用记事本保存为 .bat 双击即可，不会被安全中心拦截
+ */
+function copyCmdProxyContent() {
+  const port = state.proxyPort || 7890;
+  let psScript = PROXY_PS1_SCRIPT.replace(/param\(\[int\]\$Port = 7890\)/g, 'param([int]$Port = ' + port + ')');
+  // UTF-8 base64 编码（比 UTF-16LE 短一半，命令行在 8191 限制内）
+  const b64 = b64EncodeUTF8(psScript);
+  // PowerShell 命令：解码 base64 → 写临时 .ps1 文件 → 执行
+  // 用 [Text.Encoding]::UTF8 确保带 BOM，PowerShell 5.1 能正确读取中文
+  const psCmd = "$f=Join-Path $env:TEMP 'ap.ps1';[IO.File]::WriteAllText($f,[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + b64 + "')),[Text.Encoding]::UTF8);& $f";
+  // 生成 .bat 文件内容
+  const batContent =
+`@echo off
+title API Tester Proxy Server (CMD)
+echo ========================================
+echo   API Tester Proxy Server
+echo   Port: ${port}
+echo   Press Ctrl+C to stop
+echo ========================================
+echo.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "${psCmd}"
+if %ERRORLEVEL% NEQ 0 (
+    echo.
+    echo Proxy failed to start.
+    pause
+)
+`;
+
+  const onSuccess = () => {
+    const hint = document.getElementById('copyCmdProxyHint');
+    if (hint) hint.style.display = 'block';
+    toast('✅ .bat 文件内容已复制！请粘贴到记事本保存为 proxy.bat');
+  };
+
+  const onFail = () => {
+    showModal('📋 .bat 文件内容（手动复制）', `
+      <div style="font-size:12px;color:#606266;margin-bottom:8px;line-height:1.6;">
+        浏览器拒绝了剪贴板写入，请手动复制下方内容到记事本，另存为 proxy.bat：<br>
+        <span style="color:#909399;">（按 <b>Ctrl+A</b> 全选、<b>Ctrl+C</b> 复制）</span>
+      </div>
+      <textarea readonly id="batContentTextarea" style="width:100%;height:250px;font-family:Consolas,Monaco,monospace;font-size:10px;padding:10px;border:1px solid #dcdfe6;border-radius:4px;line-height:1.4;background:#fafafa;">${escapeHtml(batContent)}</textarea>
+    `, `<button onclick="document.getElementById('batContentTextarea').select();document.execCommand('copy');toast('已复制');" style="padding:6px 16px;background:#3776ab;color:#fff;border:none;border-radius:4px;font-size:12px;cursor:pointer;">全选并复制</button>
+        <button onclick="closeModal()" style="padding:6px 16px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;cursor:pointer;font-size:12px;margin-left:8px;">关闭</button>`);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(batContent).then(onSuccess).catch(() => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = batContent; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        onSuccess();
+      } catch (e) { onFail(); }
+    });
+  } else { onFail(); }
+}
+
+/* 启动时恢复代理按钮状态 */
+function restoreProxyButton() {
+  if (state.proxyMode) {
+    const btn = document.getElementById('proxyBtn');
+    if (btn) {
+      btn.style.background = '#ff7d00';
+      btn.style.color = '#fff';
+      btn.style.borderColor = '#ff7d00';
+      btn.textContent = '🔀 代理: ON';
+    }
+  }
+}
+
+/* ---------- 分割器 ---------- */
+(function initSplitter() {
+  const splitter = document.getElementById('splitter');
+  const req = document.getElementById('requestPanel');
+  const res = document.getElementById('responsePanel');
+  const main = req.parentElement;
+  let dragging = false;
+  splitter.addEventListener('mousedown', (e) => {
+    dragging = true;
+    document.body.style.cursor = 'row-resize';
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const rect = main.getBoundingClientRect();
+    const offset = e.clientY - rect.top;
+    const min = 150, max = rect.height - 150;
+    if (offset < min || offset > max) return;
+    req.style.flex = 'none';
+    req.style.height = offset + 'px';
+    res.style.flex = '1';
+  });
+  document.addEventListener('mouseup', () => {
+    if (dragging) { dragging = false; document.body.style.cursor = ''; }
+  });
+})();
+
+/* ---------- 启动 ---------- */
+function init() {
+  loadAll();
+  // 首次使用：添加示例
+  if (state.apis.length === 0) {
+    state.apis.push({
+      id: uid(),
+      name: '示例：获取验证码',
+      method: 'GET',
+      url: '/api/captcha/gen',
+      request: (() => {
+        const r = createEmptyRequest();
+        r.method = 'GET';
+        r.url = '/api/captcha/gen';
+        return r;
+      })(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    state.apis.push({
+      id: uid(),
+      name: '示例：系统登录',
+      method: 'POST',
+      url: '/api/login',
+      request: (() => {
+        const r = createEmptyRequest();
+        r.method = 'POST';
+        r.url = '/api/login';
+        r.bodyType = 'json';
+        r.bodyContent = JSON.stringify({ username: 'admin', password: '123456' }, null, 2);
+        r.headers.push({ key: 'Content-Type', value: 'application/json', enabled: true });
+        return r;
+      })(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    // 示例环境
+    state.envs.dev = createEmptyEnv('dev');
+    state.envs.dev.baseUrl = 'http://localhost:8080';
+    state.envs.dev.vars.push({ key: 'token', value: 'test-token-123', enabled: true });
+    state.currentEnv = 'dev';
+    saveAll();
+  }
+  renderApiList();
+  renderEnvSelector();
+  renderUrlBar();
+  renderReqTab();
+  restoreProxyButton();
+}
+
+init();
+</script>
+
+<!-- CORS 提示 -->
+<div class="cors-tip" id="corsTip">
+  <button class="close" onclick="document.getElementById('corsTip').remove()">×</button>
+  <b>⚠ 跨域提示</b><br>
+  浏览器对非同源接口有限制。方案：①服务端开启 CORS ②浏览器装「Allow CORS」扩展 ③代理转发。
+</div>
+
+</body>
+</html>
