@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数字统计 | 实用工具箱🤩</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><button class="menu-btn" data-menu aria-label="菜单">☰</button><span class="tb-logo">实用工具箱🤩</span></div>
+<div class="scrim"></div>
+<button class="nav-reveal" aria-label="展开侧边栏">☰</button>
+<aside class="sidebar">
+  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
+  <div class="tag">用AI创造属于自己的小工具</div>
+  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
+  <div class="nav-title">开发工具</div>
+  <a class="menu c-dev" href="api-tester.html"><i>⌁</i>API Tester</a>
+  <a class="menu c-dev" href="json.html"><i>{ }</i>JSON 解析</a>
+  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
+  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
+  <a class="menu c-dev" href="cron.html"><i>⏱</i>Cron 解析</a>
+  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
+  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
+  <a class="menu c-dev" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
+  <div class="nav-title">格式转换</div>
+  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
+  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
+  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
+  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
+  <div class="nav-title">文本处理</div>
+  <a class="menu c-text" href="string-diff.html"><i>⇄</i>文本对比</a>
+  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
+  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
+  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
+  <div class="nav-title">实用工具</div>
+  <a class="menu c-util" href="calculator.html"><i>＝</i>计算器</a>
+  <a class="menu c-util active" href="number-stats.html"><i>∑</i>数字统计</a>
+  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
+  <div class="nav-title">图像 / 时间</div>
+  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
+  <a class="menu c-img" href="color.html"><i>🎨</i>颜色拾取</a>
+  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
+  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
+</aside>
+<main class="main">
+  <a class="back-home" href="index.html">← 返回工具箱</a>
+  <div class="page-head"><h1>数字统计</h1><p>统计文本中每个数字（0-9）的出现次数，并计算总和、均值、奇偶等。</p></div>
+  <div class="panel">
+    <div class="io-cell"><label>输入文本 / 数字串</label>
+      <textarea id="src" spellcheck="false" placeholder="粘贴任意含数字的文本…">订单号 88012345，金额 199.50，手机号 13800138000，验证码 0427</textarea>
+    </div>
+    <div class="tool-actions">
+      <button class="btn primary" id="run">开始统计</button>
+      <button class="btn" id="copy">复制结果</button>
+      <button class="btn ghost" id="clear">清空</button>
+    </div>
+    <div id="res" class="stats-wrap"></div>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  var src=document.getElementById('src'),res=document.getElementById('res');
+  function run(){
+    var txt=src.value, digits=(txt.match(/[0-9]/g)||[]);
+    if(!digits.length){res.innerHTML='<div class="hint">未检测到数字。</div>';return;}
+    var n=digits.length, sum=0, max=-1, min=10, odd=0, even=0, cnt=[0,0,0,0,0,0,0,0,0,0];
+    digits.forEach(function(d){
+      var x=+d;cnt[x]++;sum+=x;if(x>max)max=x;if(x<min)min=x;if(x%2)odd++;else even++;
+    });
+    var rows='';
+    for(var i=0;i<10;i++){rows+='<div class="ns-cell"><span class="ns-d">'+i+'</span><span class="ns-n">'+cnt[i]+'</span></div>';}
+    res.innerHTML=
+      '<div class="ns-grid">'+rows+'</div>'+
+      '<div class="ns-kv">'+
+        kv('数字总个数', n)+
+        kv('数字总和', sum)+
+        kv('平均值', (sum/n).toFixed(2))+
+        kv('最大数字', max)+
+        kv('最小数字', min)+
+        kv('奇数个数', odd)+
+        kv('偶数个数', even)+
+      '</div>';
+  }
+  function kv(k,v){return '<div class="ns-row"><span>'+k+'</span><b>'+v+'</b></div>';}
+  document.getElementById('run').onclick=run;
+  document.getElementById('copy').onclick=function(){
+    var rows=[].slice.call(res.querySelectorAll('.ns-row'));
+    var txt=rows.map(function(r){return r.querySelector('span').textContent+': '+r.querySelector('b').textContent;}).join('\n');
+    TB.copyText(txt);
+  };
+  document.getElementById('clear').onclick=function(){src.value='';res.innerHTML='';};
+  run();
+</script>
+<style>
+.stats-wrap{margin-top:6px}
+.ns-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-bottom:16px}
+.ns-cell{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 4px;text-align:center}
+.ns-d{display:block;font-family:var(--mono);font-weight:700;font-size:16px;color:var(--accent-ink)}
+.ns-n{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+.ns-kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ns-row{display:flex;justify-content:space-between;background:#0f1115;color:#e7ecf3;border-radius:10px;padding:11px 14px;font-size:14px}
+.ns-row b{font-family:var(--mono);color:#34d399}
+@media(max-width:760px){.ns-grid{grid-template-columns:repeat(5,1fr)}}
+</style>
+</body>
+</html>

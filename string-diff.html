@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文本对比 | 实用工具箱🤩</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <button class="menu-btn" data-menu aria-label="打开工具菜单">☰</button>
+  <span class="tb-logo">实用工具箱🤩</span>
+</div>
+<div class="scrim"></div>
+<button class="nav-reveal" aria-label="展开侧边栏">☰</button>
+
+<aside class="sidebar">
+  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
+  <div class="tag">用AI创造属于自己的小工具</div>
+  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
+  <div class="nav-title">开发工具</div>
+  <a class="menu c-dev" href="api-tester.html"><i>⌁</i>API Tester</a>
+  <a class="menu c-dev" href="json.html"><i>{ }</i>JSON 解析</a>
+  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
+  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
+  <a class="menu c-dev" href="cron.html"><i>⏱</i>Cron 解析</a>
+  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
+  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
+  <a class="menu c-dev" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
+  <div class="nav-title">格式转换</div>
+  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
+  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
+  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
+  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
+  <div class="nav-title">文本处理</div>
+  <a class="menu c-text active" href="string-diff.html"><i>⇄</i>文本对比</a>
+  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
+  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
+  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
+  <div class="nav-title">实用工具</div>
+  <a class="menu c-util" href="calculator.html"><i>＝</i>计算器</a>
+  <a class="menu c-util" href="number-stats.html"><i>∑</i>数字统计</a>
+  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
+  <div class="nav-title">图像 / 时间</div>
+  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
+  <a class="menu c-img" href="color.html"><i>🎨</i>颜色拾取</a>
+  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
+  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
+</aside>
+
+<main class="main">
+  <a class="back-home" href="index.html">← 返回工具箱</a>
+  <div class="page-head">
+    <h1>文本对比</h1>
+    <p>粘贴两段文本，逐行高亮差异（左侧原文 / 右侧对比），<b style="color:var(--del-ink)">红</b>为删除、<b style="color:var(--add-ink)">绿</b>为新增。纯前端，不上传数据。</p>
+  </div>
+
+  <div class="panel">
+    <div class="io-grid tall">
+      <div class="io-cell">
+        <label><span class="dot" style="background:var(--del-ink)"></span>原始文本</label>
+        <textarea id="a" spellcheck="false">工欲善其事，必先利其器。
+早点下班，享受生活。
+保持代码整洁。</textarea>
+      </div>
+      <div class="io-cell">
+        <label><span class="dot" style="background:var(--add-ink)"></span>对比文本</label>
+        <textarea id="b" spellcheck="false">工欲善其事，必先利其器。
+不要加班，享受生活。
+保持代码整洁。
+多写测试。</textarea>
+      </div>
+    </div>
+
+    <div class="tool-actions">
+      <button class="btn primary" id="cmp">⇄ 开始对比</button>
+      <button class="btn" id="copy">复制差异</button>
+      <button class="btn ghost" id="clear">清空</button>
+      <button class="btn ghost" id="sample">载入示例</button>
+    </div>
+
+    <div class="diff-bar">
+      <span>原文（左）</span><span>对比（右）</span>
+      <span class="stat" id="stat"></span>
+    </div>
+    <div class="diff-wrap">
+      <div class="diff-cols">
+        <div class="diff-pane left" id="diffLeft"></div>
+        <div class="diff-pane right" id="diffRight"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+  var a=document.getElementById('a'),b=document.getElementById('b');
+  function run(){
+    var rows=TB.diffLines(a.value,b.value);
+    var s=TB.renderDiff(rows,document.getElementById('diffLeft'),document.getElementById('diffRight'));
+    document.getElementById('stat').innerHTML='差异：<span class="del">-'+s.dels+'</span> / <span class="add">+'+s.adds+'</span>';
+  }
+  document.getElementById('cmp').addEventListener('click',run);
+  document.getElementById('clear').addEventListener('click',function(){a.value='';b.value='';document.getElementById('diffLeft').innerHTML='';document.getElementById('diffRight').innerHTML='';document.getElementById('stat').textContent='';});
+  document.getElementById('sample').addEventListener('click',function(){
+    a.value="第一行\n第二行\n第三行\n公共行";
+    b.value="第一行\n第二行修改\n第三行\n公共行";
+    run();
+  });
+  TB.bindCopy('#copy',function(){return document.getElementById('diffRight');});
+  // 输入即对比（轻量防抖）
+  var t;function deb(){clearTimeout(t);t=setTimeout(run,400);}
+  a.addEventListener('input',deb);b.addEventListener('input',deb);
+  run();
+</script>
+</body>
+</html>

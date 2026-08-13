@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>计算器 | 实用工具箱🤩</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><button class="menu-btn" data-menu aria-label="菜单">☰</button><span class="tb-logo">实用工具箱🤩</span></div>
+<div class="scrim"></div>
+<button class="nav-reveal" aria-label="展开侧边栏">☰</button>
+<aside class="sidebar">
+  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
+  <div class="tag">用AI创造属于自己的小工具</div>
+  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
+  <div class="nav-title">开发工具</div>
+  <a class="menu c-dev" href="api-tester.html"><i>⌁</i>API Tester</a>
+  <a class="menu c-dev" href="json.html"><i>{ }</i>JSON 解析</a>
+  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
+  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
+  <a class="menu c-dev" href="cron.html"><i>⏱</i>Cron 解析</a>
+  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
+  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
+  <a class="menu c-dev" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
+  <div class="nav-title">格式转换</div>
+  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
+  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
+  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
+  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
+  <div class="nav-title">文本处理</div>
+  <a class="menu c-text" href="string-diff.html"><i>⇄</i>文本对比</a>
+  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
+  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
+  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
+  <div class="nav-title">实用工具</div>
+  <a class="menu c-util active" href="calculator.html"><i>＝</i>计算器</a>
+  <a class="menu c-util" href="number-stats.html"><i>∑</i>数字统计</a>
+  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
+  <div class="nav-title">图像 / 时间</div>
+  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
+  <a class="menu c-img" href="color.html"><i>🎨</i>颜色拾取</a>
+  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
+  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
+</aside>
+<main class="main">
+  <a class="back-home" href="index.html">← 返回工具箱</a>
+  <div class="page-head"><h1>计算器</h1><p>支持四则运算、括号与百分比，键盘也可直接输入。</p></div>
+  <div class="panel">
+    <div class="cal-display"><input id="disp" readonly value="0"></div>
+    <div class="cal-grid" id="cal">
+      <button class="ck op" data-k="(">(</button>
+      <button class="ck op" data-k=")">)</button>
+      <button class="ck op" data-k="%">%</button>
+      <button class="ck fn" data-k="⌫">⌫</button>
+      <button class="ck nm" data-k="7">7</button>
+      <button class="ck nm" data-k="8">8</button>
+      <button class="ck nm" data-k="9">9</button>
+      <button class="ck op" data-k="÷">÷</button>
+      <button class="ck nm" data-k="4">4</button>
+      <button class="ck nm" data-k="5">5</button>
+      <button class="ck nm" data-k="6">6</button>
+      <button class="ck op" data-k="×">×</button>
+      <button class="ck nm" data-k="1">1</button>
+      <button class="ck nm" data-k="2">2</button>
+      <button class="ck nm" data-k="3">3</button>
+      <button class="ck op" data-k="−">−</button>
+      <button class="ck fn" data-k="C">C</button>
+      <button class="ck nm" data-k="0">0</button>
+      <button class="ck nm" data-k=".">.</button>
+      <button class="ck op eq" data-k="=">=</button>
+      <button class="ck op" data-k="+">+</button>
+    </div>
+    <div class="hint">提示：÷ × − 在内部会转换为 / * - 后计算；% 表示百分比（如 50% = 0.5）。</div>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  var disp=document.getElementById('disp'),cur='';
+  function update(){disp.value=cur||'0';}
+  function press(k){
+    if(k==='C'){cur='';}
+    else if(k==='⌫'){cur=cur.slice(0,-1);}
+    else if(k==='='){calc();return;}
+    else{cur+=(k==='÷'?'/':k==='×'?'*':k==='−'?'-':k);}
+    update();
+  }
+  function calc(){
+    if(!cur)return;
+    var e=cur.replace(/(\d+(?:\.\d+)?)%/g,function(m,p){return '('+p+'/100)';});
+    if(!/^[0-9+\-*/().\s]+$/.test(e)){disp.value='表达式非法';return;}
+    try{
+      var r=Function('return ('+e+')')();
+      if(typeof r!=='number'||!isFinite(r)){disp.value='计算错误';return;}
+      cur=String(Math.round(r*1e12)/1e12);
+      disp.value=cur;
+    }catch(err){disp.value='计算错误';}
+  }
+  document.getElementById('cal').addEventListener('click',function(e){
+    var b=e.target.closest('.ck');if(b)press(b.dataset.k);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.target.tagName==='INPUT'&&e.target.id==='disp')e.preventDefault();
+    var k=e.key;
+    if('0123456789.+-*/()%'.indexOf(k)>=0)press(k);
+    else if(k==='Enter')press('=');
+    else if(k==='Backspace')press('⌫');
+  });
+</script>
+<style>
+.cal-display{margin-bottom:14px}
+.cal-display input{font-size:30px;font-weight:700;text-align:right;padding:16px 18px;background:#0f1115;color:#e7ecf3;border-color:#1E222B}
+.cal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:360px}
+.ck{border:1px solid var(--border-2);background:var(--surface);border-radius:12px;padding:16px 0;font-size:18px;font-weight:700;font-family:var(--mono);transition:.12s}
+.ck:hover{border-color:var(--accent)}
+.ck.op{background:var(--surface-2);color:var(--accent-ink)}
+.ck.fn{background:#fdecec;color:#c0392b;border-color:transparent}
+.ck.eq{background:var(--accent);color:#03281c;border-color:var(--accent)}
+.ck.eq:hover{filter:brightness(1.05)}
+</style>
+</body>
+</html>

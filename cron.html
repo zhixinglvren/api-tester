@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cron 解析 | 实用工具箱🤩</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><button class="menu-btn" data-menu aria-label="菜单">☰</button><span class="tb-logo">实用工具箱🤩</span></div>
+<div class="scrim"></div>
+<button class="nav-reveal" aria-label="展开侧边栏">☰</button>
+<aside class="sidebar">
+  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
+  <div class="tag">用AI创造属于自己的小工具</div>
+  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
+  <div class="nav-title">开发工具</div>
+  <a class="menu c-dev" href="api-tester.html"><i>⌁</i>API Tester</a>
+  <a class="menu c-dev" href="json.html"><i>{ }</i>JSON 解析</a>
+  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
+  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
+  <a class="menu c-dev active" href="cron.html"><i>⏱</i>Cron 解析</a>
+  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
+  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
+  <a class="menu c-dev" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
+  <div class="nav-title">格式转换</div>
+  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
+  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
+  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
+  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
+  <div class="nav-title">文本处理</div>
+  <a class="menu c-text" href="string-diff.html"><i>⇄</i>文本对比</a>
+  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
+  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
+  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
+  <div class="nav-title">实用工具</div>
+  <a class="menu c-util" href="calculator.html"><i>＝</i>计算器</a>
+  <a class="menu c-util" href="number-stats.html"><i>∑</i>数字统计</a>
+  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
+  <div class="nav-title">图像 / 时间</div>
+  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
+  <a class="menu c-img" href="color.html"><i>🎨</i>颜色拾取</a>
+  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
+  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
+</aside>
+<main class="main">
+  <a class="back-home" href="index.html">← 返回工具箱</a>
+  <div class="page-head"><h1>Cron 解析</h1><p>输入 5 段 cron 表达式，解析为可读的中文描述。标准格式：分 时 日 月 星期。</p></div>
+  <div class="panel">
+    <div class="io-cell"><label>表达式</label><input type="text" id="expr" value="*/15 9-17 * * 1-5"></div>
+    <div class="tool-actions">
+      <button class="btn primary" id="parse">解析</button>
+      <button class="btn" id="copy">复制描述</button>
+    </div>
+    <div class="out" id="out"></div>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  function fld(s,unit,min,max){
+    if(s==='*')return '每分钟/每'+unit;
+    if(s.indexOf('*/')===0)return '每 '+s.slice(2)+' '+unit+'（从'+min+'起）';
+    if(s.indexOf(',')>=0)return '指定：'+s.replace(/,/g,'、');
+    if(s.indexOf('-')>=0)return s+' '+unit+'（范围）';
+    return s+' '+unit;
+  }
+  function parse(expr){
+    var p=expr.trim().split(/\s+/);
+    if(p.length<5)return '❌ 格式应为 5 段：分 时 日 月 星期';
+    return '• 分钟：'+fld(p[0],'分',0,59)+
+           '\n• 小时：'+fld(p[1],'时',0,23)+
+           '\n• 日期：'+fld(p[2],'日',1,31)+
+           '\n• 月份：'+fld(p[3],'月',1,12)+
+           '\n• 星期：'+fld(p[4],'（0=周日）',0,6);
+  }
+  var expr=document.getElementById('expr'),out=document.getElementById('out');
+  function run(){out.textContent=parse(expr.value);}
+  document.getElementById('parse').onclick=run;
+  document.getElementById('copy').onclick=function(){TB.copyText(out.textContent);};
+  expr.addEventListener('input',run);
+  run();
+</script>
+</body>
+</html>

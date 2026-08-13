@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>颜色拾取 | 实用工具箱🤩</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><button class="menu-btn" data-menu aria-label="菜单">☰</button><span class="tb-logo">实用工具箱🤩</span></div>
+<div class="scrim"></div>
+<button class="nav-reveal" aria-label="展开侧边栏">☰</button>
+<aside class="sidebar">
+  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
+  <div class="tag">用AI创造属于自己的小工具</div>
+  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
+  <div class="nav-title">开发工具</div>
+  <a class="menu c-dev" href="api-tester.html"><i>⌁</i>API Tester</a>
+  <a class="menu c-dev" href="json.html"><i>{ }</i>JSON 解析</a>
+  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
+  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
+  <a class="menu c-dev" href="cron.html"><i>⏱</i>Cron 解析</a>
+  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
+  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
+  <a class="menu c-dev" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
+  <div class="nav-title">格式转换</div>
+  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
+  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
+  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
+  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
+  <div class="nav-title">文本处理</div>
+  <a class="menu c-text" href="string-diff.html"><i>⇄</i>文本对比</a>
+  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
+  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
+  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
+  <div class="nav-title">实用工具</div>
+  <a class="menu c-util" href="calculator.html"><i>＝</i>计算器</a>
+  <a class="menu c-util" href="number-stats.html"><i>∑</i>数字统计</a>
+  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
+  <div class="nav-title">图像 / 时间</div>
+  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
+  <a class="menu c-img active" href="color.html"><i>🎨</i>颜色拾取</a>
+  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
+  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
+</aside>
+<main class="main">
+  <a class="back-home" href="index.html">← 返回工具箱</a>
+  <div class="page-head"><h1>颜色拾取</h1><p>HEX / RGB / HSL 互转，支持原生取色器。点击色块即可选取。</p></div>
+  <div class="panel">
+    <div class="io-grid">
+      <div class="io-cell"><label>HEX</label><input type="text" id="hex" value="#10b981"></div>
+      <div class="io-cell"><label>取色器</label><input type="color" id="pick" value="#10b981" style="height:46px;padding:4px"></div>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;margin:14px 0">
+      <div id="swatch" style="width:64px;height:64px;border-radius:12px;border:1px solid var(--border);background:#10b981"></div>
+      <div class="io-cell" style="flex:1">
+        <div>RGB：<span id="rgb" style="font-family:var(--mono)"></span></div>
+        <div style="margin-top:6px">HSL：<span id="hsl" style="font-family:var(--mono)"></span></div>
+      </div>
+    </div>
+    <div class="tool-actions">
+      <button class="btn" id="copyHex">复制 HEX</button>
+      <button class="btn" id="copyRgb">复制 RGB</button>
+    </div>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  var hex=document.getElementById('hex'),pick=document.getElementById('pick'),swatch=document.getElementById('swatch'),rgb=document.getElementById('rgb'),hsl=document.getElementById('hsl');
+  function hexToRgb(h){
+    h=h.replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');
+    if(!/^[0-9a-f]{6}$/i.test(h))return null;
+    return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+  }
+  function rgbToHsl(r,g,b){
+    r/=255;g/=255;b/=255;var max=Math.max(r,g,b),min=Math.min(r,g,b),h,s,l=(max+min)/2;
+    if(max===min){h=s=0;}else{var d=max-min;
+      s=l>0.5?d/(2-max-min):d/(max+min);
+      if(max===r)h=(g-b)/d+(g<b?6:0);else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;
+      h/=6;}
+    return [Math.round(h*360),Math.round(s*100),Math.round(l*100)];
+  }
+  function update(){
+    var c=hexToRgb(hex.value);if(!c){swatch.style.background='transparent';rgb.textContent='无效';hsl.textContent='';return;}
+    var hx='#'+c.map(function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
+    swatch.style.background=hx;pick.value=hx;
+    rgb.textContent='rgb('+c[0]+', '+c[1]+', '+c[2]+')';
+    var H=rgbToHsl(c[0],c[1],c[2]);
+    hsl.textContent='hsl('+H[0]+', '+H[1]+'%, '+H[2]+'%)';
+  }
+  hex.addEventListener('input',update);
+  pick.addEventListener('input',function(){hex.value=pick.value;update();});
+  document.getElementById('copyHex').onclick=function(){TB.copyText(hex.value);};
+  document.getElementById('copyRgb').onclick=function(){TB.copyText(rgb.textContent);};
+  update();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mermaid 绘图 | 实用工具箱🤩</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><button class="menu-btn" data-menu aria-label="菜单">☰</button><span class="tb-logo">实用工具箱🤩</span></div>
+<div class="scrim"></div>
+<button class="nav-reveal" aria-label="展开侧边栏">☰</button>
+<aside class="sidebar">
+  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
+  <div class="tag">用AI创造属于自己的小工具</div>
+  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
+  <div class="nav-title">开发工具</div>
+  <a class="menu c-dev" href="api-tester.html"><i>⌁</i>API Tester</a>
+  <a class="menu c-dev" href="json.html"><i>{ }</i>JSON 解析</a>
+  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
+  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
+  <a class="menu c-dev" href="cron.html"><i>⏱</i>Cron 解析</a>
+  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
+  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
+  <a class="menu c-dev active" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
+  <div class="nav-title">格式转换</div>
+  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
+  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
+  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
+  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
+  <div class="nav-title">文本处理</div>
+  <a class="menu c-text" href="string-diff.html"><i>⇄</i>文本对比</a>
+  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
+  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
+  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
+  <div class="nav-title">实用工具</div>
+  <a class="menu c-util" href="calculator.html"><i>＝</i>计算器</a>
+  <a class="menu c-util" href="number-stats.html"><i>∑</i>数字统计</a>
+  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
+  <div class="nav-title">图像 / 时间</div>
+  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
+  <a class="menu c-img" href="color.html"><i>🎨</i>颜色拾取</a>
+  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
+  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
+</aside>
+<main class="main">
+  <a class="back-home" href="index.html">← 返回工具箱</a>
+  <div class="page-head"><h1>Mermaid 绘图</h1><p>用文本语法绘制流程图 / 时序图 / 思维导图，实时渲染为 SVG。需联网加载 Mermaid 库。</p></div>
+  <div class="panel">
+    <div class="io-grid">
+      <div class="io-cell"><label>语法（Mermaid）</label>
+        <textarea id="src" spellcheck="false">flowchart TD
+  A[开始] --> B{判断条件}
+  B -- 是 --> C[执行操作]
+  B -- 否 --> D[结束]
+  C --> D</textarea>
+      </div>
+      <div class="io-cell"><label>预览</label>
+        <div class="mm-prev" id="prev"><div class="mm-ph">加载 Mermaid 中…</div></div>
+      </div>
+    </div>
+    <div class="tool-actions">
+      <button class="btn primary" id="render">渲染</button>
+      <button class="btn" id="copy">复制 SVG</button>
+      <button class="btn" id="dl">下载 SVG</button>
+      <button class="btn ghost" id="sample">示例</button>
+    </div>
+    <div class="hint" id="msg"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  var src=document.getElementById('src'),prev=document.getElementById('prev'),msg=document.getElementById('msg');
+  var ready=false,seq=0;
+  if(window.mermaid){
+    mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'loose'});
+    ready=true;
+  }
+  function render(){
+    if(!ready){msg.textContent='⚠️ Mermaid 库未加载，请检查网络后刷新页面。';return;}
+    var code=src.value.trim();if(!code){return;}
+    var id='mm'+ (++seq);
+    mermaid.render(id,code).then(function(r){
+      prev.innerHTML=r.svg;msg.textContent='✓ 渲染成功';
+    }).catch(function(e){
+      prev.innerHTML='<div class="mm-ph">语法错误：'+(e&&e.message?e.message:e)+'</div>';
+      msg.textContent='✗ 渲染失败，请检查语法';
+    });
+  }
+  document.getElementById('render').onclick=render;
+  document.getElementById('copy').onclick=function(){
+    var svg=prev.querySelector('svg');if(!svg){TB.toast('暂无可复制的图形');return;}
+    TB.copyText(svg.outerHTML);
+  };
+  document.getElementById('dl').onclick=function(){
+    var svg=prev.querySelector('svg');if(!svg){TB.toast('暂无可下载的图形');return;}
+    var blob=new Blob([svg.outerHTML],{type:'image/svg+xml'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='diagram.svg';a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  };
+  document.getElementById('sample').onclick=function(){
+    src.value='sequenceDiagram\n  participant 用户\n  participant 系统\n  用户->>系统: 发起请求\n  系统-->>用户: 返回结果';
+    render();
+  };
+  var t;src.addEventListener('input',function(){clearTimeout(t);t=setTimeout(render,450);});
+  if(ready)render();
+</script>
+<style>
+.mm-prev{min-height:240px;border:1px solid var(--border);border-radius:10px;background:#fff;padding:14px;overflow:auto;display:flex;align-items:center;justify-content:center}
+.mm-prev svg{max-width:100%;height:auto}
+.mm-ph{color:var(--ink-3);font-size:13px;text-align:center}
+@media(max-width:760px){.io-grid{grid-template-columns:1fr}}
+</style>
+</body>
+</html>
