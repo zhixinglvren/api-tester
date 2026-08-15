@@ -2,7 +2,7 @@
 
 > 用 AI 创造属于自己的小工具，随用随取，全部本地运行。
 
-在线访问：**https://zhixinglvren.github.io/toolbox/**
+在线访问：**https://zhixinglvren.github.io/ai-toolbox/**
 
 ## 特性
 - 纯前端、零后端依赖，数据不出本机
