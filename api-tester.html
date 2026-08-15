@@ -17,46 +17,43 @@
 <div class="scrim"></div>
 
 <!-- 侧边栏（桌面常驻 / 移动抽屉） -->
-<aside class="sidebar">
-  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
-  <div class="tag">用AI创造属于自己的小工具</div>
-  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
-  <div class="nav-title">开发工具</div>
-  <a class="menu c-dev active" href="api-tester.html"><i>⌁</i>API Tester</a>
-  <a class="menu c-dev" href="json.html"><i>{ }</i>JSON 解析</a>
-  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
-  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
-  <a class="menu c-dev" href="cron.html"><i>⏱</i>Cron 解析</a>
-  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
-  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
-  <a class="menu c-dev" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
-  <div class="nav-title">格式转换</div>
-  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
-  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
-  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
-  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
-  <div class="nav-title">文本处理</div>
-  <a class="menu c-text" href="string-diff.html"><i>⇄</i>文本对比</a>
-  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
-  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
-  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
-  <div class="nav-title">实用工具</div>
-  <a class="menu c-util" href="calculator.html"><i>＝</i>计算器</a>
-  <a class="menu c-util" href="number-stats.html"><i>∑</i>数字统计</a>
-  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
-  <div class="nav-title">图像 / 时间</div>
-  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
-  <a class="menu c-img" href="color.html"><i>🎨</i>颜色拾取</a>
-  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
-  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
-</aside>
+<aside class="sidebar" id="sidebar"></aside>
 
 <main class="main main-embed">
   <a class="back-home" href="index.html">← 返回工具箱</a>
   <div class="page-head"><h1>API Tester</h1><p>独立的 API 接口测试工具，支持环境管理、请求历史、Params / Headers / Body / 认证 / Cookie。</p></div>
-  <iframe class="tool-frame" src="api-tester-app.html" title="API Tester" loading="lazy"></iframe>
+  <div class="frame-wrap">
+    <iframe class="tool-frame" title="API Tester"></iframe>
+    <div class="frame-loading">正在加载 API Tester…</div>
+  </div>
 </main>
 
+<script src="assets/nav.js"></script>
 <script src="assets/app.js"></script>
+<script>
+  (function(){
+    var tf=document.querySelector('.tool-frame');
+    var wrap=document.querySelector('.frame-wrap');
+    if(!tf||!wrap)return;
+    var started=false, done=false;
+    function finish(){ if(done)return; done=true; wrap.classList.add('loaded'); }
+    function reveal(){
+      // 等 App 完成首次绘制（约 2 帧）再淡出遮罩，避免遮罩消失后 App 才渲染的闪烁
+      requestAnimationFrame(function(){
+        requestAnimationFrame(finish);
+      });
+    }
+    tf.addEventListener('load', function(){
+      if(!started) return; // 忽略初始 about:blank 的 load
+      reveal();
+    });
+    setTimeout(finish, 5000); // 极端异常兜底
+    // 首帧渲染后再加载 132KB 的 App，避免其解析/执行阻塞外壳首帧造成闪烁
+    requestAnimationFrame(function(){
+      started=true;
+      tf.src = 'api-post/api-tester.html';
+    });
+  })();
+</script>
 </body>
 </html>

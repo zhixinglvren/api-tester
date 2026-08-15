@@ -3,84 +3,194 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>JSON 解析 | 实用工具箱🤩</title>
+<title>JSON 格式化 | 实用工具箱🤩</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+  /* ===== JSON 格式化：可折叠树视图（页面级样式） ===== */
+  .io-grid.json-grid{gap:16px}
+  .io-cell .out{
+    min-height:360px;max-height:72vh;overflow:auto;
+    white-space:normal;word-break:normal;line-height:1.7;
+  }
+  .out.jt{color:#e7ecf3}
+  .jt-node{padding-left:18px}
+  .jt-line{display:block}
+  .jt-arrow{
+    display:inline-block;width:14px;cursor:pointer;user-select:none;
+    color:#8a93a2;text-align:center;transition:transform .12s;
+  }
+  .jt-collapsible > .jt-head{cursor:pointer}
+  .jt-collapsible > .jt-head:hover .jt-arrow{color:#e7ecf3}
+  .jt-key{color:#5fd9a6}
+  .jt-colon{color:#8a93a2}
+  .jt-brace{color:#c8cdd6;font-weight:600}
+  .jt-str{color:#f0a868}
+  .jt-num{color:#c4a6f5}
+  .jt-bool{color:#6db8e8}
+  .jt-null{color:#8a93a2;font-style:italic}
+  .jt-preview{color:#8a93a2;margin-left:2px}
+  .jt-body{display:block}
+  .jt-collapsible.collapsed > .jt-body{display:none}
+  .jt-collapsible.collapsed > .jt-head .jt-preview{display:inline}
+  .jt-collapsible:not(.collapsed) > .jt-head .jt-preview{display:none}
+  .jt-collapsible.collapsed > .jt-head .jt-arrow{transform:rotate(-90deg)}
+  .tree-bar{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .tree-bar .mini{font-size:12px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--border);
+    padding:3px 9px;border-radius:7px;cursor:pointer;font-weight:600}
+  .tree-bar .mini:hover{border-color:var(--accent);color:var(--accent-ink)}
+  .tree-bar .cnt{font-size:12px;color:var(--ink-3)}
+</style>
 </head>
 <body>
 <div class="topbar"><button class="menu-btn" data-menu aria-label="菜单">☰</button><span class="tb-logo">实用工具箱🤩</span></div>
 <div class="scrim"></div>
 <button class="nav-reveal" aria-label="展开侧边栏">☰</button>
-<aside class="sidebar">
-  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
-  <div class="tag">用AI创造属于自己的小工具</div>
-  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
-  <div class="nav-title">开发工具</div>
-  <a class="menu c-dev" href="api-tester.html"><i>⌁</i>API Tester</a>
-  <a class="menu c-dev active" href="json.html"><i>{ }</i>JSON 解析</a>
-  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
-  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
-  <a class="menu c-dev" href="cron.html"><i>⏱</i>Cron 解析</a>
-  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
-  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
-  <a class="menu c-dev" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
-  <div class="nav-title">格式转换</div>
-  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
-  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
-  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
-  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
-  <div class="nav-title">文本处理</div>
-  <a class="menu c-text" href="string-diff.html"><i>⇄</i>文本对比</a>
-  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
-  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
-  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
-  <div class="nav-title">实用工具</div>
-  <a class="menu c-util" href="calculator.html"><i>＝</i>计算器</a>
-  <a class="menu c-util" href="number-stats.html"><i>∑</i>数字统计</a>
-  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
-  <div class="nav-title">图像 / 时间</div>
-  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
-  <a class="menu c-img" href="color.html"><i>🎨</i>颜色拾取</a>
-  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
-  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
-</aside>
+<aside class="sidebar" id="sidebar"></aside>
 <main class="main">
   <a class="back-home" href="index.html">← 返回工具箱</a>
-  <div class="page-head"><h1>JSON 解析</h1><p>JSON 格式化、压缩、转义互转，并实时校验合法性。参考菜鸟工具 JSON 解析。</p></div>
+  <div class="page-head"><h1>JSON 格式化</h1><p>左输入、右预览。格式化结果为可折叠树视图，点击节点收起/展开；支持键名转 snake_case。参考菜鸟工具 JSON 格式化。</p></div>
   <div class="panel">
-    <div class="io-cell"><label>输入 JSON</label>
-      <textarea id="src" spellcheck="false" placeholder='{"name":"AI","ok":true}'>{"name":"AI工具箱","tools":["json","base64"],"ok":true}</textarea>
-    </div>
     <div class="tool-actions">
       <button class="btn primary" id="fmt">格式化</button>
+      <button class="btn" id="snake" title="把所有键名转为 snake_case（如 userName → user_name）">转 snake_case</button>
       <button class="btn" id="mini">压缩</button>
       <button class="btn" id="esc">转义</button>
       <button class="btn" id="unesc">反转义</button>
       <button class="btn" id="copy">复制结果</button>
       <button class="btn ghost" id="clear">清空</button>
     </div>
-    <div class="out" id="out"></div>
-    <div class="stat" id="stat"></div>
-    <div class="hint">提示：格式化会校验合法性；转义用于把 JSON 嵌入字符串或代码。</div>
+    <div class="io-grid json-grid">
+      <div class="io-cell">
+        <label>输入 JSON</label>
+        <textarea id="src" spellcheck="false" placeholder='{"userName":"AI","toolList":["json","base64"],"isOk":true}'>{"userName":"AI工具箱","toolList":["json","base64","regex"],"isOk":true,"meta":{"createTime":"2026-08-15","version":2}}</textarea>
+      </div>
+      <div class="io-cell">
+        <div class="tree-bar">
+          <label style="margin:0">格式化结果</label>
+          <button class="mini" id="expandAll">展开全部</button>
+          <button class="mini" id="collapseAll">折叠全部</button>
+          <span class="cnt" id="cnt"></span>
+        </div>
+        <div class="out" id="out"></div>
+        <div class="stat" id="stat"></div>
+      </div>
+    </div>
+    <div class="hint">提示：格式化结果为可折叠树，点击对象/数组前的 ▼ 收起、▶ 展开；转 snake_case 会把所有键名（含嵌套）转为下划线命名。</div>
   </div>
 </main>
+<script src="assets/nav.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  var src=document.getElementById('src'),out=document.getElementById('out'),stat=document.getElementById('stat');
-  function set(t,ok){out.textContent=t;stat.innerHTML=ok===true?'<span class="ok">✓ 合法的 JSON</span>':ok===false?'<span class="bad">✗ 解析错误</span>':'';}
+  var src=document.getElementById('src'),out=document.getElementById('out'),stat=document.getElementById('stat'),cnt=document.getElementById('cnt');
+  var copyText='';
+
+  function setStatus(ok,msg){
+    stat.innerHTML=ok===true?'<span class="ok">✓ '+(msg||'合法的 JSON')+'</span>':ok===false?'<span class="bad">✗ '+(msg||'解析错误')+'</span>':'';
+  }
+  function setCount(n){cnt.textContent=n?('共 '+n+' 个节点'):'';}
+
+  /* ===== 可折叠树视图构建 ===== */
+  function buildNode(value,key,hasKey){
+    var node=document.createElement('div');
+    node.className='jt-node';
+    var isObj=value!==null && typeof value==='object';
+    if(isObj){
+      node.classList.add('jt-collapsible');
+      var head=document.createElement('div');head.className='jt-line jt-head';
+      var arrow=document.createElement('span');arrow.className='jt-arrow';arrow.textContent='▼';
+      head.appendChild(arrow);
+      if(hasKey){
+        var k=document.createElement('span');k.className='jt-key';k.textContent='"'+key+'"';
+        head.appendChild(k);
+        var c=document.createElement('span');c.className='jt-colon';c.textContent=': ';
+        head.appendChild(c);
+      }
+      var openB=document.createElement('span');openB.className='jt-brace';
+      openB.textContent=Array.isArray(value)?'[':'{';
+      head.appendChild(openB);
+      var prev=document.createElement('span');prev.className='jt-preview';
+      prev.textContent=' … '+(Array.isArray(value)?']':'}');
+      head.appendChild(prev);
+      node.appendChild(head);
+      var body=document.createElement('div');body.className='jt-body';
+      Object.keys(value).forEach(function(kk){
+        body.appendChild(buildNode(value[kk],kk,true));
+      });
+      var closeLine=document.createElement('div');closeLine.className='jt-line';
+      var closeB=document.createElement('span');closeB.className='jt-brace';
+      closeB.textContent=Array.isArray(value)?']':'}';
+      closeLine.appendChild(closeB);
+      body.appendChild(closeLine);
+      node.appendChild(body);
+      head.addEventListener('click',function(){node.classList.toggle('collapsed');});
+    }else{
+      var line=document.createElement('div');line.className='jt-line';
+      if(hasKey){
+        var k=document.createElement('span');k.className='jt-key';k.textContent='"'+key+'"';
+        line.appendChild(k);
+        var c=document.createElement('span');c.className='jt-colon';c.textContent=': ';
+        line.appendChild(c);
+      }
+      var v=document.createElement('span');
+      if(value===null){v.className='jt-null';v.textContent='null';}
+      else if(typeof value==='string'){v.className='jt-str';v.textContent='"'+value+'"';}
+      else if(typeof value==='number'){v.className='jt-num';v.textContent=String(value);}
+      else if(typeof value==='boolean'){v.className='jt-bool';v.textContent=String(value);}
+      else{v.textContent=String(value);}
+      line.appendChild(v);
+      node.appendChild(line);
+    }
+    return node;
+  }
+  function renderTree(value){
+    out.classList.add('jt');
+    out.innerHTML='';
+    out.appendChild(buildNode(value,null,false));
+    setCount(out.querySelectorAll('.jt-collapsible').length);
+  }
+  function renderText(text){
+    out.classList.remove('jt');
+    out.textContent=text;
+    setCount('');
+  }
+
+  /* ===== snake_case 键名转换（含嵌套） ===== */
+  function toSnake(s){
+    return s.replace(/([a-z0-9])([A-Z])/g,'$1_$2')
+            .replace(/[\s\-.]+/g,'_')
+            .replace(/_+/g,'_')
+            .replace(/^_|_$/g,'')
+            .toLowerCase();
+  }
+  function snakeKeys(obj){
+    if(Array.isArray(obj)) return obj.map(snakeKeys);
+    if(obj!==null && typeof obj==='object'){
+      var o={};
+      Object.keys(obj).forEach(function(k){o[toSnake(k)]=snakeKeys(obj[k]);});
+      return o;
+    }
+    return obj;
+  }
+
   document.getElementById('fmt').onclick=function(){
-    try{set(JSON.stringify(JSON.parse(src.value),null,2),true);}catch(e){set('❌ 解析失败：'+e.message,false);}
+    try{var v=JSON.parse(src.value);copyText=JSON.stringify(v,null,2);renderTree(v);setStatus(true);}catch(e){renderText('');copyText='';setStatus(false,e.message);}
+  };
+  document.getElementById('snake').onclick=function(){
+    try{var v=snakeKeys(JSON.parse(src.value));copyText=JSON.stringify(v,null,2);renderTree(v);setStatus(true,'已转 snake_case');}catch(e){renderText('');copyText='';setStatus(false,e.message);}
   };
   document.getElementById('mini').onclick=function(){
-    try{set(JSON.stringify(JSON.parse(src.value)),true);}catch(e){set('❌ 解析失败：'+e.message,false);}
+    try{var v=JSON.parse(src.value);copyText=JSON.stringify(v);renderText(copyText);setStatus(true);}catch(e){renderText('');copyText='';setStatus(false,e.message);}
   };
   document.getElementById('esc').onclick=function(){
-    try{set(JSON.stringify(src.value),true);}catch(e){set('❌ 转义失败',false);}
+    copyText=JSON.stringify(src.value);renderText(copyText);setStatus(true,'已转义');
   };
   document.getElementById('unesc').onclick=function(){
-    try{set(JSON.parse(src.value),true);}catch(e){set('❌ 反转义失败：'+e.message,false);}
+    try{var v=JSON.parse(src.value);copyText=String(v);renderText(copyText);setStatus(true,'已反转义');}catch(e){renderText('');copyText='';setStatus(false,e.message);}
   };
-  document.getElementById('copy').onclick=function(){TB.copyText(out.textContent);};
-  document.getElementById('clear').onclick=function(){src.value='';out.textContent='';stat.innerHTML='';};
+  document.getElementById('copy').onclick=function(){if(copyText)TB.copyText(copyText);};
+  document.getElementById('clear').onclick=function(){src.value='';out.innerHTML='';out.classList.remove('jt');stat.innerHTML='';cnt.textContent='';copyText='';};
+  document.getElementById('expandAll').onclick=function(){[].slice.call(out.querySelectorAll('.jt-collapsible.collapsed')).forEach(function(n){n.classList.remove('collapsed');});};
+  document.getElementById('collapseAll').onclick=function(){[].slice.call(out.querySelectorAll('.jt-collapsible')).forEach(function(n){n.classList.add('collapsed');});};
   document.getElementById('fmt').click();
 </script>
 </body>

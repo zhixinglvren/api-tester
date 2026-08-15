@@ -92,38 +92,33 @@
     });
   }
 
-  /* 侧边栏滚动位置记忆：避免每次跳转页面侧栏都被重置到最前 */
-  function setupSidebarScroll(){
-    var side=document.querySelector('.sidebar');
-    if(!side) return;
-    var KEY='tb:sidebarScroll';
-    try{
-      var saved=localStorage.getItem(KEY);
-      if(saved!==null) side.scrollTop=parseInt(saved,10)||0;
-    }catch(e){}
-    window.addEventListener('beforeunload',function(){
-      try{localStorage.setItem(KEY,String(side.scrollTop));}catch(e){}
-    });
-  }
-
-  /* 侧边栏可折叠：点击品牌区的 ‹ 收起，点击悬浮 ☰ 展开；记忆偏好 */
+  /* 侧边栏可折叠：点击品牌区的 ‹ 收起，点击悬浮 ☰ 展开；记忆偏好。
+     注意：折叠状态的「恢复」已在 nav.js 首帧前完成，这里只负责交互切换与记忆 */
   function setupNavCollapse(){
     var KEY='tb:navCollapsed';
     function setCollapsed(v){
       document.body.classList.toggle('nav-collapsed',v);
       try{localStorage.setItem(KEY,v?'1':'0');}catch(e){}
     }
-    try{ if(localStorage.getItem(KEY)==='1') document.body.classList.add('nav-collapsed'); }catch(e){}
     document.addEventListener('click',function(e){
       if(e.target.closest('.nav-collapse')){ setCollapsed(true); }
       else if(e.target.closest('.nav-reveal')){ setCollapsed(false); }
     });
   }
 
+  /* 侧边栏滚动位置记忆：切换页面前保存 scrollTop，下次进入由 nav.js 首帧前恢复 */
+  function setupSidebarScroll(){
+    var side=document.querySelector('.sidebar');
+    if(!side) return;
+    window.addEventListener('beforeunload',function(){
+      try{ localStorage.setItem('tb:sidebarScroll', String(side.scrollTop)); }catch(e){}
+    });
+  }
+
   document.addEventListener('DOMContentLoaded',function(){
     setupDrawer();
-    setupSidebarScroll();
     setupNavCollapse();
+    setupSidebarScroll();
   });
 
   /* 暴露给各工具页 */

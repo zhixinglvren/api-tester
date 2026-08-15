@@ -10,42 +10,10 @@
 <div class="topbar"><button class="menu-btn" data-menu aria-label="菜单">☰</button><span class="tb-logo">实用工具箱🤩</span></div>
 <div class="scrim"></div>
 <button class="nav-reveal" aria-label="展开侧边栏">☰</button>
-<aside class="sidebar">
-  <div class="brand"><a href="index.html">实用工具箱🤩</a><button class="nav-collapse" aria-label="隐藏侧边栏" title="隐藏侧边栏">‹</button></div>
-  <div class="tag">用AI创造属于自己的小工具</div>
-  <a class="menu c-all" href="index.html"><i>▤</i>全部工具</a>
-  <div class="nav-title">开发工具</div>
-  <a class="menu c-dev" href="api-tester.html"><i>⌁</i>API Tester</a>
-  <a class="menu c-dev" href="json.html"><i>{ }</i>JSON 解析</a>
-  <a class="menu c-dev" href="regex.html"><i>.*</i>正则测试</a>
-  <a class="menu c-dev" href="uuid.html"><i>#</i>UUID 生成</a>
-  <a class="menu c-dev" href="cron.html"><i>⏱</i>Cron 解析</a>
-  <a class="menu c-dev" href="base-convert.html"><i>2⇄</i>进制转换</a>
-  <a class="menu c-dev" href="sql-format.html"><i>SQL</i>SQL 格式化</a>
-  <a class="menu c-dev active" href="mermaid.html"><i>◈</i>Mermaid 绘图</a>
-  <div class="nav-title">格式转换</div>
-  <a class="menu c-conv" href="base64.html"><i>B64</i>Base64 编解码</a>
-  <a class="menu c-conv" href="url.html"><i>🔗</i>URL 编解码</a>
-  <a class="menu c-conv" href="image-base64.html"><i>🖼</i>图片转 Base64</a>
-  <a class="menu c-conv" href="markdown.html"><i>¶</i>Markdown 预览</a>
-  <div class="nav-title">文本处理</div>
-  <a class="menu c-text" href="string-diff.html"><i>⇄</i>文本对比</a>
-  <a class="menu c-text" href="password.html"><i>🔑</i>密码生成</a>
-  <a class="menu c-text" href="translate.html"><i>译</i>中英文翻译</a>
-  <a class="menu c-text" href="token.html"><i>𝐓</i>Token 计算</a>
-  <div class="nav-title">实用工具</div>
-  <a class="menu c-util" href="calculator.html"><i>＝</i>计算器</a>
-  <a class="menu c-util" href="number-stats.html"><i>∑</i>数字统计</a>
-  <a class="menu c-util" href="unit.html"><i>⚖</i>存储单位换算</a>
-  <div class="nav-title">图像 / 时间</div>
-  <a class="menu c-img" href="qrcode.html"><i>▦</i>二维码生成</a>
-  <a class="menu c-img" href="color.html"><i>🎨</i>颜色拾取</a>
-  <a class="menu c-time" href="timestamp.html"><i>🕒</i>时间戳转换</a>
-  <div class="side-foot">© 2026 知行旅人 · 纯前端 · 离线可用</div>
-</aside>
+<aside class="sidebar" id="sidebar"></aside>
 <main class="main">
   <a class="back-home" href="index.html">← 返回工具箱</a>
-  <div class="page-head"><h1>Mermaid 绘图</h1><p>用文本语法绘制流程图 / 时序图 / 思维导图，实时渲染为 SVG。需联网加载 Mermaid 库。</p></div>
+  <div class="page-head"><h1>Mermaid 绘图</h1><p>用文本语法绘制流程图 / 时序图 / 思维导图，实时渲染为 SVG。库已内置，离线可用。</p></div>
   <div class="panel">
     <div class="io-grid">
       <div class="io-cell"><label>语法（Mermaid）</label>
@@ -68,17 +36,32 @@
     <div class="hint" id="msg"></div>
   </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script src="assets/nav.js"></script>
 <script src="assets/app.js"></script>
 <script>
   var src=document.getElementById('src'),prev=document.getElementById('prev'),msg=document.getElementById('msg');
-  var ready=false,seq=0;
-  if(window.mermaid){
+  var ready=false,loading=false,seq=0;
+
+  function init(){
     mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'loose'});
     ready=true;
+    doRender();
   }
-  function render(){
-    if(!ready){msg.textContent='⚠️ Mermaid 库未加载，请检查网络后刷新页面。';return;}
+
+  // 懒加载绘图引擎：首帧绘制后再加载 3.3MB 的库，避免阻塞首屏造成白屏闪烁
+  function loadEngine(){
+    if(loading||window.mermaid) return;
+    loading=true;
+    msg.textContent='正在加载绘图引擎…';
+    var s=document.createElement('script');
+    s.src='assets/mermaid.min.js';
+    s.onload=function(){ if(window.mermaid) init(); };
+    s.onerror=function(){ msg.textContent='⚠️ 绘图引擎加载失败，请刷新重试。'; };
+    document.head.appendChild(s);
+  }
+
+  function doRender(){
+    if(!ready) return;
     var code=src.value.trim();if(!code){return;}
     var id='mm'+ (++seq);
     mermaid.render(id,code).then(function(r){
@@ -87,6 +70,11 @@
       prev.innerHTML='<div class="mm-ph">语法错误：'+(e&&e.message?e.message:e)+'</div>';
       msg.textContent='✗ 渲染失败，请检查语法';
     });
+  }
+  function render(){
+    if(!window.mermaid){ loadEngine(); return; }
+    if(!ready){ init(); return; }
+    doRender();
   }
   document.getElementById('render').onclick=render;
   document.getElementById('copy').onclick=function(){
@@ -104,12 +92,20 @@
     render();
   };
   var t;src.addEventListener('input',function(){clearTimeout(t);t=setTimeout(render,450);});
-  if(ready)render();
+
+  // 首帧绘制后再加载引擎（双 rAF 确保首帧已完成）
+  if(window.requestAnimationFrame){
+    requestAnimationFrame(function(){ requestAnimationFrame(loadEngine); });
+  }else{
+    setTimeout(loadEngine, 120);
+  }
 </script>
 <style>
-.mm-prev{min-height:240px;border:1px solid var(--border);border-radius:10px;background:#fff;padding:14px;overflow:auto;display:flex;align-items:center;justify-content:center}
+.mm-prev{height:380px;border:1px solid var(--border);border-radius:10px;background:#fff;padding:14px;overflow:auto;display:flex}
+.mm-prev > *{margin:auto}
 .mm-prev svg{max-width:100%;height:auto}
 .mm-ph{color:var(--ink-3);font-size:13px;text-align:center}
+#src{min-height:380px}
 @media(max-width:760px){.io-grid{grid-template-columns:1fr}}
 </style>
 </body>
